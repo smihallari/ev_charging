@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>EV Charging — Sign in</title>
+    <link rel="stylesheet" href="styles.css"/>
+</head>
+<body class="auth-body">
+<div class="auth-card">
+    <h1>⚡ EV Charging</h1>
+    <p class="muted">Sign in to book a charging slot</p>
+    <label>Username<input id="username" type="text" autocomplete="username" value="driver01"/></label>
+    <label>Password<input id="password" type="password" autocomplete="current-password" value="driver123"/></label>
+    <button id="loginBtn">Sign in</button>
+    <p id="error" class="error"></p>
+    <p class="muted small">Demo: admin/admin123 · driver01/driver123</p>
+</div>
+<script>
+    const API = "";
+    document.getElementById("loginBtn").addEventListener("click", async () => {
+        const err = document.getElementById("error");
+        err.textContent = "";
+        try {
+            const res = await fetch(API + "/api/auth/login", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    username: document.getElementById("username").value.trim(),
+                    password: document.getElementById("password").value
+                })
+            });
+            if (!res.ok) {
+                const e = await res.json().catch(() => ({}));
+                err.textContent = e.message || "Sign in failed";
+                return;
+            }
+            const data = await res.json();
+            localStorage.setItem("ev_token", data.token);
+            localStorage.setItem("ev_user", data.username);
+            localStorage.setItem("ev_role", data.role);
+            window.location.href = "index.html";
+        } catch (e) {
+            err.textContent = "Network error";
+        }
+    });
+</script>
+</body>
+</html>

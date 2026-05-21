@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>EV Charging — Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+<header class="topbar">
+    <span class="brand">⚡ EV Charging</span>
+    <span class="spacer"></span>
+    <span id="who" class="muted"></span>
+    <button id="myBookingsBtn" class="ghost">My bookings</button>
+    <button id="logoutBtn" class="ghost">Logout</button>
+</header>
+
+<main class="layout">
+    <div id="map"></div>
+    <aside id="panel" class="panel">
+        <p class="muted">Select a charging station on the map to see connectors and availability.</p>
+    </aside>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

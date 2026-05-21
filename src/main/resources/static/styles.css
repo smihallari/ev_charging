@@ -1,0 +1,29 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; color: #1a1a1a; }
+.muted { color: #6b7280; }
+.small { font-size: 0.8rem; }
+.error { color: #dc2626; }
+
+/* Auth */
+.auth-body { display: grid; place-items: center; height: 100vh; background: #0f172a; }
+.auth-card { background: #fff; padding: 2rem; border-radius: 12px; width: 320px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+.auth-card h1 { margin: 0 0 .25rem; }
+.auth-card label { display: block; margin: .75rem 0 .25rem; font-size: .85rem; font-weight: 600; }
+.auth-card input { width: 100%; padding: .6rem; border: 1px solid #d1d5db; border-radius: 8px; }
+.auth-card button { width: 100%; margin-top: 1rem; padding: .7rem; border: 0; border-radius: 8px; background: #10b981; color: #fff; font-weight: 600; cursor: pointer; }
+
+/* App */
+.topbar { display: flex; align-items: center; gap: .75rem; padding: .6rem 1rem; background: #0f172a; color: #fff; }
+.brand { font-weight: 700; }
+.spacer { flex: 1; }
+.ghost { background: transparent; color: #fff; border: 1px solid #475569; border-radius: 6px; padding: .4rem .7rem; cursor: pointer; }
+.layout { display: flex; height: calc(100vh - 49px); }
+#map { flex: 2; }
+.panel { flex: 1; max-width: 420px; padding: 1rem 1.25rem; overflow-y: auto; border-left: 1px solid #e5e7eb; }
+.block { display: block; margin: .5rem 0; font-weight: 600; font-size: .85rem; }
+.block input { display: block; padding: .4rem; margin-top: .25rem; border: 1px solid #d1d5db; border-radius: 6px; }
+.connector { border: 1px solid #e5e7eb; border-radius: 8px; padding: .75rem; margin: .5rem 0; }
+.row { display: flex; gap: .5rem; align-items: center; margin-top: .5rem; }
+.row input { padding: .35rem; border: 1px solid #d1d5db; border-radius: 6px; }
+button.book { background: #10b981; color: #fff; border: 0; border-radius: 6px; padding: .4rem .8rem; cursor: pointer; }
+button.danger { background: #dc2626; color: #fff; border: 0; border-radius: 6px; padding: .35rem .7rem; margin-top: .5rem; cursor: pointer; }
