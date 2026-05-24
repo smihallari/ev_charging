@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create account — EV Booking</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="auth-backdrop">
+
+<header class="absolute top-6 left-6 flex items-center gap-2.5">
+    <div class="w-8 h-8 rounded-lg bg-[color:var(--bg-surface-2)]
+                border border-[color:var(--border-subtle)]
+                flex items-center justify-center text-[color:var(--accent)]">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+        </svg>
+    </div>
+    <span class="font-mono text-xs uppercase tracking-[0.2em]
+                 text-[color:var(--text-secondary)]">
+        ev-booking
+    </span>
+</header>
+
+<main class="min-h-screen flex items-center justify-center px-6 py-12">
+
+    <div class="auth-card w-full max-w-[400px] p-10">
+
+        <div class="mb-8">
+            <h1 class="text-2xl font-medium tracking-tight
+                       text-[color:var(--text-primary)]">
+                Create your account
+            </h1>
+            <p class="mt-2 text-sm text-[color:var(--text-secondary)]">
+                Drivers can book any station in the network.
+            </p>
+        </div>
+
+        <form id="register-form" class="space-y-4" novalidate>
+
+            <div>
+                <label for="username"
+                       class="block mb-2 text-xs uppercase tracking-wider font-mono
+                              text-[color:var(--text-tertiary)]">
+                    Username
+                </label>
+                <input id="username" type="text" autocomplete="username" required
+                       minlength="3" maxlength="32"
+                       pattern="[A-Za-z0-9_.-]+"
+                       class="field" placeholder="alice">
+                <p class="mt-1.5 text-[11px] text-[color:var(--text-tertiary)]">
+                    3–32 characters. Letters, digits, <code class="font-mono">_</code>
+                    <code class="font-mono">.</code> <code class="font-mono">-</code> only.
+                </p>
+            </div>
+
+            <div>
+                <label for="fullName"
+                       class="block mb-2 text-xs uppercase tracking-wider font-mono
+                              text-[color:var(--text-tertiary)]">
+                    Full name
+                </label>
+                <input id="fullName" type="text" autocomplete="name" required
+                       maxlength="150"
+                       class="field" placeholder="Alex Driver">
+            </div>
+
+            <div>
+                <label for="password"
+                       class="block mb-2 text-xs uppercase tracking-wider font-mono
+                              text-[color:var(--text-tertiary)]">
+                    Password
+                </label>
+                <input id="password" type="password" autocomplete="new-password" required
+                       minlength="8"
+                       class="field" placeholder="••••••••">
+                <p class="mt-1.5 text-[11px] text-[color:var(--text-tertiary)]">
+                    At least 8 characters.
+                </p>
+            </div>
+
+            <button type="submit" class="btn-primary w-full mt-2">
+                Create account
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2.5"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14M13 5l7 7-7 7"/>
+                </svg>
+            </button>
+        </form>
+
+        <div class="flex items-center my-6 gap-3">
+            <div class="flex-1 h-px bg-[color:var(--border-subtle)]"></div>
+            <span class="text-[10px] uppercase tracking-wider font-mono
+                         text-[color:var(--text-tertiary)]">
+                Already a driver?
+            </span>
+            <div class="flex-1 h-px bg-[color:var(--border-subtle)]"></div>
+        </div>
+
+        <a href="login.html" class="btn-secondary w-full">Sign in instead</a>
+
+    </div>
+</main>
+
+<footer class="absolute bottom-6 right-6 text-[10px] font-mono
+               text-[color:var(--text-tertiary)] tracking-wider uppercase">
+    CCS3341 · Cloud Computing
+</footer>
+
+<script src="js/config.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script>
+    if (window.Auth.isLoggedIn()) {
+        window.location.replace('map.html');
+    }
+
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = document.getElementById('username').value.trim();
+        const fullName = document.getElementById('fullName').value.trim();
+        const password = document.getElementById('password').value;
+        if (!username || !fullName || !password) {
+            UI.toast('All fields are required', 'error');
+            return;
+        }
+        try {
+            const res = await API.register(username, password, fullName);
+            Auth.saveSession(res);
+            window.location.href = 'map.html';
+        } catch (err) {
+            // 400 = validation problem (length, taken username, etc.).
+            // The backend's GlobalExceptionHandler already gives a useful
+            // message in err.body.message; fall back to a generic line.
+            const msg = err.body?.message || 'Registration failed';
+            UI.toast(msg, 'error');
+        }
+    });
+</script>
+</body>
+</html>

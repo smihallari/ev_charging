@@ -1,47 +1,157 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>EV Charging — Sign in</title>
-    <link rel="stylesheet" href="styles.css"/>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in — EV Booking</title>
+
+    <!-- Tailwind via CDN. No build step. -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Shared design tokens, fonts, and custom classes. Loaded after
+         Tailwind so its utilities can be overridden where needed. -->
+    <link rel="stylesheet" href="css/styles.css">
 </head>
-<body class="auth-body">
-<div class="auth-card">
-    <h1>⚡ EV Charging</h1>
-    <p class="muted">Sign in to book a charging slot</p>
-    <label>Username<input id="username" type="text" autocomplete="username" value="driver01"/></label>
-    <label>Password<input id="password" type="password" autocomplete="current-password" value="driver123"/></label>
-    <button id="loginBtn">Sign in</button>
-    <p id="error" class="error"></p>
-    <p class="muted small">Demo: admin/admin123 · driver01/driver123</p>
-</div>
+<body class="auth-backdrop">
+
+<!-- ============================================================================
+     Login page
+     ============================================================================
+     Layout:
+       - The page fills the viewport and centres the card both axes.
+       - A muted top-left brand mark anchors the page without competing
+         with the form.
+     ============================================================================ -->
+
+<!-- Brand mark, top-left. Mono font + accent glyph reads "infrastructure",
+     which is the tone we want for a charging-network product. -->
+<header class="absolute top-6 left-6 flex items-center gap-2.5">
+    <div class="w-8 h-8 rounded-lg bg-[color:var(--bg-surface-2)]
+                border border-[color:var(--border-subtle)]
+                flex items-center justify-center text-[color:var(--accent)]">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+             stroke="currentColor" stroke-width="2.5"
+             stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+        </svg>
+    </div>
+    <span class="font-mono text-xs uppercase tracking-[0.2em]
+                 text-[color:var(--text-secondary)]">
+        ev-booking
+    </span>
+</header>
+
+<!-- Centred shell -->
+<main class="min-h-screen flex items-center justify-center px-6">
+
+    <div class="auth-card w-full max-w-[400px] p-10">
+
+        <!-- Headline ------------------------------------------------------ -->
+        <div class="mb-8">
+            <h1 class="text-2xl font-medium tracking-tight
+                       text-[color:var(--text-primary)]">
+                Welcome back
+            </h1>
+            <p class="mt-2 text-sm text-[color:var(--text-secondary)]">
+                Sign in to access stations and bookings.
+            </p>
+        </div>
+
+        <!-- Form ---------------------------------------------------------- -->
+        <form id="login-form" class="space-y-4" novalidate>
+
+            <div>
+                <label for="username" class="block mb-2 text-xs uppercase tracking-wider
+                                              font-mono text-[color:var(--text-tertiary)]">
+                    Username
+                </label>
+                <input id="username" type="text" autocomplete="username" required
+                       class="field" placeholder="alice">
+            </div>
+
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <label for="password"
+                           class="text-xs uppercase tracking-wider font-mono
+                                  text-[color:var(--text-tertiary)]">
+                        Password
+                    </label>
+                </div>
+                <input id="password" type="password" autocomplete="current-password" required
+                       class="field" placeholder="••••••••">
+            </div>
+
+            <button type="submit" class="btn-primary w-full mt-2">
+                Sign in
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2.5"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 12h14M13 5l7 7-7 7"/>
+                </svg>
+            </button>
+        </form>
+
+        <!-- Divider ------------------------------------------------------- -->
+        <div class="flex items-center my-6 gap-3">
+            <div class="flex-1 h-px bg-[color:var(--border-subtle)]"></div>
+            <span class="text-[10px] uppercase tracking-wider font-mono
+                         text-[color:var(--text-tertiary)]">
+                New here?
+            </span>
+            <div class="flex-1 h-px bg-[color:var(--border-subtle)]"></div>
+        </div>
+
+        <a href="register.html"
+           class="btn-secondary w-full">
+            Create an account
+        </a>
+
+        <!-- Demo credentials hint — these accounts are seeded by V2__seed_data.sql -->
+        <div class="mt-6 text-[10px] font-mono uppercase tracking-wider
+                    text-[color:var(--text-tertiary)] text-center">
+            Demo · admin / admin123 · driver01 / driver123
+        </div>
+
+    </div>
+</main>
+
+<!-- Footer credit, bottom-right. -->
+<footer class="absolute bottom-6 right-6 text-[10px] font-mono
+               text-[color:var(--text-tertiary)] tracking-wider uppercase">
+    CCS3341 · Cloud Computing
+</footer>
+
+<!-- Scripts ------------------------------------------------------------- -->
+<script src="js/config.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
 <script>
-    const API = "";
-    document.getElementById("loginBtn").addEventListener("click", async () => {
-        const err = document.getElementById("error");
-        err.textContent = "";
+    // If already logged in, skip the form.
+    if (window.Auth.isLoggedIn()) {
+        window.location.replace('map.html');
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value;
+        if (!username || !password) {
+            UI.toast('Username and password are required', 'error');
+            return;
+        }
         try {
-            const res = await fetch(API + "/api/auth/login", {
-                method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({
-                    username: document.getElementById("username").value.trim(),
-                    password: document.getElementById("password").value
-                })
-            });
-            if (!res.ok) {
-                const e = await res.json().catch(() => ({}));
-                err.textContent = e.message || "Sign in failed";
-                return;
-            }
-            const data = await res.json();
-            localStorage.setItem("ev_token", data.token);
-            localStorage.setItem("ev_user", data.username);
-            localStorage.setItem("ev_role", data.role);
-            window.location.href = "index.html";
-        } catch (e) {
-            err.textContent = "Network error";
+            const res = await API.login(username, password);
+            Auth.saveSession(res);
+            // Admins land on the admin console; drivers on the map.
+            window.location.href = res.user.role === 'ADMIN' ? 'admin.html' : 'map.html';
+        } catch (err) {
+            // 401 from the backend = bad credentials. Anything else is
+            // a transport-level problem worth surfacing differently.
+            const msg = err.status === 401
+                ? 'Invalid username or password'
+                : (err.body?.message || 'Sign-in failed. Please try again.');
+            UI.toast(msg, 'error');
         }
     });
 </script>

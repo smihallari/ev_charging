@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stations — EV Booking</title>
+
+    <!-- Tailwind via CDN. -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Leaflet CSS — required for the map container to render correctly.
+         Our styles.css overrides the bits that clash with dark theme. -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-[color:var(--bg-canvas)] text-[color:var(--text-primary)]">
+
+<!-- ============================================================================
+     App shell — CSS grid with two columns. The sidebar collapses by toggling
+     a data attribute on this element; the grid-template-columns transition
+     does the actual width animation (defined in styles.css).
+     ============================================================================ -->
+<div class="app-shell">
+
+    <!-- =========================================================
+         Sidebar
+         ========================================================= -->
+    <aside class="sidebar">
+
+        <!-- Brand / collapse trigger ---------------------------- -->
+        <div class="px-4 py-4 flex items-center gap-3 border-b border-[color:var(--border-subtle)]">
+
+            <!-- Brand mark + name. The whole row is clickable, but
+                 only the right-hand chevron toggles the sidebar. -->
+            <div class="w-8 h-8 rounded-lg bg-[color:var(--bg-surface-2)]
+                        border border-[color:var(--border-subtle)]
+                        flex items-center justify-center text-[color:var(--accent)]
+                        shrink-0">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2.5"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                </svg>
+            </div>
+
+            <div class="sidebar-label min-w-0 flex-1">
+                <div class="text-sm font-medium leading-tight truncate">EV Booking</div>
+                <div class="text-[10px] font-mono uppercase tracking-wider
+                            text-[color:var(--text-tertiary)] truncate">
+                    Thessaloniki Network
+                </div>
+            </div>
+
+            <button onclick="UI.toggleSidebar()"
+                    class="shrink-0 w-7 h-7 rounded-md hover:bg-[color:var(--bg-surface-2)]
+                           flex items-center justify-center text-[color:var(--text-secondary)]
+                           transition-colors">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="3" y1="6" x2="21" y2="6"/>
+                    <line x1="3" y1="12" x2="21" y2="12"/>
+                    <line x1="3" y1="18" x2="21" y2="18"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Nav rail (icons only — visible in both expanded + collapsed) -->
+        <nav class="px-2 py-3 border-b border-[color:var(--border-subtle)]
+                    flex flex-col gap-1">
+            <a href="map.html"
+               class="flex items-center gap-3 px-2.5 py-2 rounded-md
+                      bg-[color:var(--bg-surface-2)] text-[color:var(--accent)]
+                      transition-colors">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+                    <path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/>
+                    <line x1="8" y1="2" x2="8" y2="18"/>
+                    <line x1="16" y1="6" x2="16" y2="22"/>
+                </svg>
+                <span class="sidebar-label text-sm">Stations</span>
+            </a>
+            <a href="my-bookings.html"
+               class="flex items-center gap-3 px-2.5 py-2 rounded-md
+                      hover:bg-[color:var(--bg-surface-2)] text-[color:var(--text-secondary)]
+                      transition-colors">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                </svg>
+                <span class="sidebar-label text-sm">My Bookings</span>
+            </a>
+            <a href="admin.html" id="admin-link"
+               class="flex items-center gap-3 px-2.5 py-2 rounded-md
+                      hover:bg-[color:var(--bg-surface-2)] text-[color:var(--text-secondary)]
+                      transition-colors hidden">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" class="shrink-0">
+                    <path d="M12 1l3 6 6 .9-4.5 4.4L18 19l-6-3-6 3 1.5-6.7L3 7.9 9 7l3-6z"/>
+                </svg>
+                <span class="sidebar-label text-sm">Admin</span>
+            </a>
+        </nav>
+
+        <!-- Search ------------------------------------------------------- -->
+        <div class="sidebar-search px-4 py-3 border-b border-[color:var(--border-subtle)]">
+            <div class="relative">
+                <svg class="absolute left-3 top-1/2 -translate-y-1/2
+                            text-[color:var(--text-tertiary)] pointer-events-none"
+                     width="14" height="14" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input id="station-search" type="text"
+                       class="field !pl-9 !py-2 text-sm"
+                       placeholder="Search stations…">
+            </div>
+        </div>
+
+        <!-- Filter chips ------------------------------------------------- -->
+        <div class="sidebar-filters px-4 py-3 border-b border-[color:var(--border-subtle)]
+                    flex items-center gap-2 text-xs">
+            <span class="text-[10px] uppercase tracking-wider font-mono
+                         text-[color:var(--text-tertiary)] mr-1">
+                Show:
+            </span>
+            <button class="px-2.5 py-1 rounded-md bg-[color:var(--bg-surface-2)]
+                           border border-[color:var(--border-muted)] text-[color:var(--text-primary)]
+                           text-[11px]">
+                All
+            </button>
+            <button class="px-2.5 py-1 rounded-md text-[color:var(--text-secondary)]
+                           hover:bg-[color:var(--bg-surface-2)] text-[11px]">
+                Available
+            </button>
+            <button class="px-2.5 py-1 rounded-md text-[color:var(--text-secondary)]
+                           hover:bg-[color:var(--bg-surface-2)] text-[11px]">
+                Nearby
+            </button>
+        </div>
+
+        <!-- Station list ------------------------------------------------ -->
+        <div id="station-list" class="flex-1 overflow-y-auto">
+            <!-- Populated by map.js -->
+        </div>
+
+        <!-- Account footer ---------------------------------------------- -->
+        <div class="border-t border-[color:var(--border-subtle)] px-4 py-3
+                    flex items-center gap-3">
+            <div class="w-8 h-8 rounded-full bg-[color:var(--bg-surface-3)]
+                        flex items-center justify-center text-xs font-mono
+                        text-[color:var(--accent)] shrink-0">
+                <span id="user-initial">A</span>
+            </div>
+            <div class="sidebar-label flex-1 min-w-0">
+                <div id="user-name" class="text-sm font-medium truncate">alice</div>
+                <div id="user-role" class="text-[10px] font-mono uppercase tracking-wider
+                                           text-[color:var(--text-tertiary)] truncate">
+                    Driver
+                </div>
+            </div>
+            <button onclick="Auth.logout()"
+                    title="Sign out"
+                    class="sidebar-label shrink-0 w-7 h-7 rounded-md
+                           hover:bg-[color:var(--bg-surface-2)]
+                           flex items-center justify-center
+                           text-[color:var(--text-secondary)] transition-colors">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+            </button>
+        </div>
+    </aside>
+
+    <!-- =========================================================
+         Map column
+         ========================================================= -->
+    <main class="relative min-w-0">
+        <div id="map" class="absolute inset-0"></div>
+
+        <!-- Floating overlay: top-right, shows the current network status.
+             Adds a sense of "live data" — small detail that elevates. -->
+        <div class="absolute top-4 right-4 z-[400] flex items-center gap-2
+                    bg-[color:var(--bg-surface-1)]/90 backdrop-blur
+                    border border-[color:var(--border-subtle)]
+                    rounded-lg px-3 py-2 text-xs font-mono
+                    text-[color:var(--text-secondary)]">
+            <span class="w-1.5 h-1.5 rounded-full bg-[color:var(--accent)]
+                         animate-pulse"></span>
+            <span>Network online</span>
+            <span class="text-[color:var(--text-tertiary)]">·</span>
+            <span id="station-count" class="text-[color:var(--text-primary)]">— stations</span>
+        </div>
+    </main>
+</div>
+
+<!-- ============================================================================
+     Modal: Station detail
+     ============================================================================ -->
+<div id="station-modal" class="modal-backdrop" data-open="false">
+    <div class="modal-card p-6">
+
+        <div class="flex items-start justify-between gap-4 mb-6">
+            <div class="min-w-0">
+                <div class="text-[10px] uppercase tracking-wider font-mono
+                            text-[color:var(--text-tertiary)] mb-1">
+                    Charging Station
+                </div>
+                <h2 data-field="name" class="text-xl font-medium tracking-tight truncate">
+                    —
+                </h2>
+                <div data-field="address" class="text-sm text-[color:var(--text-secondary)] mt-1">
+                    —
+                </div>
+                <div data-field="coords"
+                     class="text-[11px] font-mono text-[color:var(--text-tertiary)] mt-2">
+                    —
+                </div>
+            </div>
+            <button data-modal-close
+                    class="w-8 h-8 rounded-md hover:bg-[color:var(--bg-surface-2)]
+                           flex items-center justify-center
+                           text-[color:var(--text-secondary)] transition-colors shrink-0">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="text-[10px] uppercase tracking-wider font-mono
+                    text-[color:var(--text-tertiary)] mb-3">
+            Connectors
+        </div>
+        <div data-field="connectors" class="space-y-2"></div>
+
+    </div>
+</div>
+
+<!-- ============================================================================
+     Modal: Slot picker
+     ============================================================================ -->
+<div id="slot-modal" class="modal-backdrop" data-open="false">
+    <div class="modal-card p-6">
+
+        <div class="flex items-start justify-between gap-4 mb-6">
+            <div class="min-w-0">
+                <div class="text-[10px] uppercase tracking-wider font-mono
+                            text-[color:var(--text-tertiary)] mb-1">
+                    <span data-field="station">—</span> · <span data-field="connector">—</span>
+                </div>
+                <h2 class="text-xl font-medium tracking-tight">Choose a slot</h2>
+            </div>
+            <button data-modal-close
+                    class="w-8 h-8 rounded-md hover:bg-[color:var(--bg-surface-2)]
+                           flex items-center justify-center
+                           text-[color:var(--text-secondary)] transition-colors shrink-0">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="mb-5">
+            <label class="block mb-2 text-xs uppercase tracking-wider font-mono
+                          text-[color:var(--text-tertiary)]">
+                Date
+            </label>
+            <input type="date" data-field="date" class="field">
+        </div>
+
+        <div class="text-[10px] uppercase tracking-wider font-mono
+                    text-[color:var(--text-tertiary)] mb-3">
+            Available slots
+        </div>
+        <div data-field="slots" class="space-y-2"></div>
+
+    </div>
+</div>
+
+<!-- ============================================================================
+     Scripts
+     ============================================================================ -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/config.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/map.js"></script>
+<script>
+    // Auth guard — redirect to login if no valid session.
+    Auth.requireAuth();
+
+    // Populate the account block from localStorage if available, otherwise
+    // fall back to demo values so the static page still looks complete.
+    (function () {
+        const user = Auth.getUser() || { username: 'alice', role: 'DRIVER' };
+        document.getElementById('user-name').textContent = user.username;
+        document.getElementById('user-role').textContent =
+            user.role === 'ADMIN' ? 'Administrator' : 'Driver';
+        document.getElementById('user-initial').textContent =
+            user.username.charAt(0).toUpperCase();
+        if (user.role === 'ADMIN') {
+            document.getElementById('admin-link').classList.remove('hidden');
+        }
+    })();
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        await MapView.init();
+        // Update the live count in the floating overlay
+        const stations = document.querySelectorAll('.station-row').length;
+        document.getElementById('station-count').textContent =
+            `${stations} stations`;
+
+        // Wire search filter (client-side, simple substring match)
+        document.getElementById('station-search').addEventListener('input', (e) => {
+            const q = e.target.value.toLowerCase();
+            document.querySelectorAll('.station-row').forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(q) ? '' : 'none';
+            });
+        });
+    });
+</script>
+</body>
+</html>
