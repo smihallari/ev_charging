@@ -242,7 +242,7 @@ lines to a specific dyno in `heroku logs --tail`.
 shows that exactly one returns `201 Created` while the rest return `409 Conflict`:
 
 ```bash
-./scripts/concurrency-test.sh http://localhost:8080 2 2026-05-21 10
+./scripts/concurrency-test.sh http://localhost:8080 2 2026-05-24 10
 # → 1 success (201), 9 conflicts (409)
 ```
 
@@ -251,7 +251,7 @@ shows that exactly one returns `201 Created` while the rest return `409 Conflict
 ## Project layout
 
 ```
-src/main/java/eu/citycollege/evcharging/
+src/main/java/group11/
 ├── config/      SecurityConfig, InstanceInfo
 ├── controller/  Auth, Station, Connector, Booking REST endpoints
 ├── domain/      JPA entities + enums

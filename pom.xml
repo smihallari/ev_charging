@@ -11,7 +11,7 @@
         <relativePath/>
     </parent>
 
-    <groupId>eu.citycollege</groupId>
+    <groupId>group11</groupId>
     <artifactId>ev-charging-booking</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>ev-charging-booking</name>

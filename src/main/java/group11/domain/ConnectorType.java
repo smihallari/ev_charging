@@ -1,0 +1,9 @@
+package group11.domain;
+
+/** Physical EV connector standards. */
+public enum ConnectorType {
+    TYPE2,
+    CCS,
+    CHADEMO,
+    TESLA
+}
