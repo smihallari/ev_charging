@@ -1,10 +1,14 @@
 /* ============================================================================
    map.js — Leaflet setup, custom markers, sidebar ↔ map sync
 
-   Initialises the Leaflet map, fetches the station list from the API,
-   drops a custom-styled marker for each, and wires the sidebar rows to
-   the markers in both directions: clicking a row pans the map; clicking
-   a marker highlights the row.
+   Station detail UX:
+     - Clicking a pin (or its sidebar row) opens a Leaflet POPUP anchored
+       to the marker. The popup contains the station info and the list
+       of connectors with a "Book a slot" button on each.
+     - Choosing "Book a slot" closes the popup and opens the slot-picker
+       modal (heavier interaction → dedicated modal makes sense).
+     - The sidebar row click pans the map gently to centre the station
+       in view, but does NOT aggressively zoom in.
    ============================================================================ */
 
 (function () {
@@ -73,23 +77,24 @@
             </div>
         `).join('');
 
-        // Wire row clicks → pan + open detail
+        // Wire row clicks → pan + open popup.
         list.querySelectorAll('.station-row').forEach(row => {
             row.addEventListener('click', () => {
                 const id = Number(row.dataset.stationId);
                 focusStation(id);
-                openStationDetail(id);
+                openStationPopup(id);
             });
         });
     }
 
     /**
-     * Pan / zoom the map to a station and visually mark the row active.
+     * Centre the map on a station without changing zoom (avoids the
+     * "zoom rush" effect). Also visually marks the matching sidebar row.
      */
     function focusStation(id) {
         const s = stationsCache.find(x => x.id === id);
         if (!s) return;
-        map.flyTo([s.latitude, s.longitude], 16, { duration: 0.6 });
+        map.panTo([s.latitude, s.longitude], { animate: true, duration: 0.4 });
 
         document.querySelectorAll('.station-row').forEach(row => {
             row.setAttribute('data-active',
@@ -98,62 +103,59 @@
     }
 
     /**
-     * Populate the station-detail modal with the station's info and
-     * open it. We already have the connectors from the list call, so
-     * no extra fetch is needed.
+     * Build the HTML body of a station's Leaflet popup. Includes name,
+     * address, coords, optional offline banner, and a per-connector row
+     * with a "Book a slot" button. Buttons are wired AFTER the popup is
+     * opened (we listen for Leaflet's 'popupopen' event in init()).
      */
-    async function openStationDetail(id) {
-        const modal = document.getElementById('station-modal');
-        if (!modal) return;
-        const station = stationsCache.find(x => x.id === id);
-        if (!station) {
-            UI.toast('Could not load station details', 'error');
-            return;
-        }
+    function buildPopupHtml(station) {
+        const offlineBanner = station.active ? '' : `
+            <div class="ev-popup-offline">
+                Offline — bookings disabled
+            </div>`;
 
-        modal.querySelector('[data-field="name"]').textContent = station.name;
-        modal.querySelector('[data-field="address"]').textContent = station.address;
-        modal.querySelector('[data-field="coords"]').textContent =
-            `${station.latitude.toFixed(4)}, ${station.longitude.toFixed(4)}`;
-
-        const connectorList = modal.querySelector('[data-field="connectors"]');
-        if (!station.connectors.length) {
-            connectorList.innerHTML = `<div class="text-sm text-[color:var(--text-tertiary)] py-3">
-                No connectors at this station.</div>`;
-        } else {
-            const offlineNote = station.active ? '' : `
-                <div class="card mb-3" style="border-color: rgba(251, 191, 36, 0.4); background: var(--warning-soft);">
-                    <div class="text-xs text-[color:var(--warning)]">
-                        This station is currently offline. New bookings are disabled.
-                    </div>
-                </div>`;
-            connectorList.innerHTML = offlineNote + station.connectors.map(c => `
-                <div class="card flex items-center justify-between">
-                    <div>
-                        <div class="text-xs text-[color:var(--text-tertiary)] font-mono">
+        const connectorRows = !station.connectors.length
+            ? `<div class="ev-popup-empty">No connectors at this station.</div>`
+            : station.connectors.map(c => `
+                <div class="ev-popup-connector">
+                    <div class="ev-popup-connector-info">
+                        <div class="ev-popup-connector-type">${c.type}</div>
+                        <div class="ev-popup-connector-meta">
                             #${c.id}${c.powerKw ? ` · ${c.powerKw} kW` : ''}
                         </div>
-                        <div class="text-sm font-medium mt-0.5">${c.type}</div>
                     </div>
-                    <button class="btn-secondary text-xs"
+                    <button class="ev-popup-book"
                             data-connector-id="${c.id}"
                             ${station.active ? '' : 'disabled'}>
-                        ${station.active ? 'View slots' : 'Offline'}
+                        ${station.active ? 'Book a slot' : 'Offline'}
                     </button>
                 </div>
             `).join('');
 
-            // Wire connector → slot picker
-            connectorList.querySelectorAll('[data-connector-id]').forEach(b => {
-                if (b.disabled) return;
-                b.addEventListener('click', () => {
-                    UI.closeModal('station-modal');
-                    openSlotPicker(Number(b.dataset.connectorId), station);
-                });
-            });
-        }
+        return `
+            <div class="ev-popup">
+                <div class="ev-popup-eyebrow">Charging Station</div>
+                <div class="ev-popup-title">${UI.escapeHtml(station.name)}</div>
+                <div class="ev-popup-address">${UI.escapeHtml(station.address)}</div>
+                <div class="ev-popup-coords">
+                    ${station.latitude.toFixed(4)}, ${station.longitude.toFixed(4)}
+                </div>
+                ${offlineBanner}
+                <div class="ev-popup-section-label">Connectors</div>
+                <div class="ev-popup-connectors">
+                    ${connectorRows}
+                </div>
+            </div>`;
+    }
 
-        UI.openModal('station-modal');
+    /**
+     * Open the station's Leaflet popup. The popup is already bound to
+     * the marker at creation time (so Leaflet's own click toggle works),
+     * so this is just openPopup() — used by the sidebar row click path.
+     */
+    function openStationPopup(id) {
+        const marker = markersById.get(id);
+        if (marker) marker.openPopup();
     }
 
     /**
@@ -171,7 +173,7 @@
         stationLabel.textContent = station.name;
         connectorLabel.textContent = `Connector #${connectorId}`;
 
-        // Default to today; also forbid past dates with min=.
+        // Default to today; forbid past dates with min=.
         const todayISO = new Date().toISOString().slice(0, 10);
         dateInput.value = todayISO;
         dateInput.min   = todayISO;
@@ -226,7 +228,6 @@
                                 ? 'Slot was just taken. Please pick another.'
                                 : (e.body?.message || 'Could not create booking');
                             UI.toast(msg, 'error');
-                            // Refresh the picker so the user sees the new state.
                             await loadSlots();
                         }
                     });
@@ -276,11 +277,48 @@
                 icon: buildMarkerIcon(s),
                 opacity: s.active === false ? 0.55 : 1,
             }).addTo(map);
-            marker.on('click', () => {
-                focusStation(s.id);
-                openStationDetail(s.id);
+
+            // Bind the popup ONCE at marker creation. Leaflet's own
+            // marker-click handler then toggles it open/closed — if we
+            // also call openPopup() in our click handler, the two
+            // handlers race and on the second click the popup opens
+            // then immediately closes.
+            marker.bindPopup(buildPopupHtml(s), {
+                className: 'ev-popup-wrapper',
+                maxWidth:  320,
+                minWidth:  280,
+                closeButton: true,
+                autoPan: true,
+                autoPanPadding: [20, 20],
             });
+
+            // Our click handler now only does the "side-effect" stuff
+            // (pan the map, highlight the sidebar row). The popup
+            // itself is opened by Leaflet's built-in click behaviour.
+            marker.on('click', () => focusStation(s.id));
+
             markersById.set(s.id, marker);
+        });
+
+        // ── Popup → slot picker wiring ──────────────────────────────
+        // When ANY station popup opens, attach click handlers to its
+        // "Book a slot" buttons. Done at the map level (not per marker)
+        // so we don't multiply listeners across rebinds.
+        map.on('popupopen', (e) => {
+            const popupEl = e.popup.getElement();
+            if (!popupEl) return;
+            popupEl.querySelectorAll('.ev-popup-book').forEach(btn => {
+                if (btn.disabled) return;
+                btn.addEventListener('click', () => {
+                    const connectorId = Number(btn.dataset.connectorId);
+                    // Find which station owns this connector.
+                    const station = stationsCache.find(s =>
+                        s.connectors.some(c => c.id === connectorId));
+                    if (!station) return;
+                    map.closePopup();
+                    openSlotPicker(connectorId, station);
+                });
+            });
         });
     }
 
