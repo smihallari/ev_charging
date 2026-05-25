@@ -23,6 +23,13 @@
     let currentFilter = 'all';   // 'all' | 'available'
     let currentSearch = '';      // free-text, case-insensitive
 
+    // Per-station free-slot availability for today, keyed by stationId.
+    // Populated from a single GET /api/stations/free request — replaces
+    // the previous N+1 client-side fan-out across connectors. Refreshed
+    // whenever the user creates or cancels a booking so the "Available"
+    // filter stays accurate without polling.
+    let availabilityByStationId = new Map();
+
     /**
      * Build the custom divIcon HTML for a station marker. Uses an inline
      * SVG of a bolt — keeps the marker self-contained and resolution-
@@ -234,6 +241,11 @@
                             });
                             UI.closeModal('slot-modal');
                             UI.toast('Booking created');
+                            // The just-booked slot could change which
+                            // connectors (and therefore which stations)
+                            // show up under "Available". Refresh and
+                            // re-apply so the sidebar / map stay accurate.
+                            refreshAvailability().then(applyFilters);
                         } catch (e) {
                             // 409 from the backend's overlap guard surfaces here.
                             const msg = e.status === 409
@@ -260,19 +272,19 @@
     /**
      * Decide whether a station passes the current filter + search.
      *   - "all":       any station passes the filter step
-     *   - "available": admin-active AND has at least one connector
+     *   - "available": admin-active AND has at least one connector with a
+     *                  bookable free slot today, per the single-shot
+     *                  /api/stations/free aggregation
      * Search is a case-insensitive substring match against name + address.
-     *
-     * Deeper free-slot availability would need one /availability request
-     * per connector per filter click — too slow / chatty for a sidebar
-     * filter. The active-AND-has-connectors definition is the practical
-     * "is this station usable at all?" check.
      */
     function isVisible(station) {
         // Filter step
         if (currentFilter === 'available') {
             if (!station.active) return false;
-            if (!station.connectorCount) return false;
+            const av = availabilityByStationId.get(station.id);
+            // Fail closed: if we don't have data yet (e.g. the fetch
+            // failed), don't show the station under "Available".
+            if (!av || !av.hasFreeConnector) return false;
         }
         // Search step
         if (currentSearch) {
@@ -281,6 +293,27 @@
             if (!haystack.includes(q)) return false;
         }
         return true;
+    }
+
+    /**
+     * Refresh the per-station availability cache from the backend's
+     * single-shot aggregation endpoint. Called once on page load and
+     * again after each booking create / cancel so the "Available"
+     * filter stays accurate.
+     */
+    async function refreshAvailability() {
+        try {
+            const todayISO = new Date().toISOString().slice(0, 10);
+            const rows = await API.listStationAvailability(todayISO);
+            availabilityByStationId = new Map(
+                rows.map(r => [r.stationId, r])
+            );
+        } catch (e) {
+            // Soft-fail: the filter just hides everything until a retry.
+            // We don't toast — a failed availability fetch shouldn't
+            // bother the user unless they actually try to use the filter.
+            availabilityByStationId = new Map();
+        }
     }
 
     /**
@@ -328,6 +361,10 @@
             UI.toast('Failed to load stations', 'error');
             stationsCache = [];
         }
+
+        // Kick off the availability fetch in parallel with marker setup;
+        // the filter only needs it when the user actually clicks "Available".
+        const availabilityPromise = refreshAvailability();
 
         // Create one marker per station up front. applyFilters() then
         // controls visibility on the map by add/remove rather than by
@@ -382,6 +419,10 @@
         });
 
         // Initial render — also adds the markers to the map.
+        // Wait for availability so the Available filter is correct on
+        // first click. The fetch ran in parallel with marker setup above,
+        // so this usually resolves instantly.
+        await availabilityPromise;
         applyFilters();
 
         // ── Popup → slot picker wiring ──────────────────────────────

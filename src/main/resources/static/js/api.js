@@ -203,6 +203,19 @@
         },
 
         /**
+         * Per-station availability summary for a date, in one round trip.
+         * Backend resolves the full overlap calculation in a single SQL
+         * query (see GET /api/stations/free in ChargingStationController),
+         * replacing what would otherwise be one /availability request per
+         * connector. The result shape is:
+         *   [{ stationId, freeConnectorCount, hasFreeConnector }, ...]
+         * — only admin-active stations appear; offline stations are dropped
+         * server-side because "available" already implies admin-active.
+         */
+        listStationAvailability: async (date) =>
+            request('GET', `/api/stations/free?date=${encodeURIComponent(date)}`),
+
+        /**
          * The backend has GET /api/stations/{id} but it returns the same
          * shape the list endpoint already provides per-element (connectors
          * included). To avoid a second round-trip we look it up from the
