@@ -126,24 +126,23 @@
         </div>
 
         <!-- Filter chips ------------------------------------------------- -->
+        <!-- "Nearby" was removed because we don't have permission /
+             reliable infra to read the user's geolocation. "Available"
+             keeps stations that are admin-active AND have at least one
+             connector — the practical "is this station usable?" check.
+             Real free-right-now availability would need N extra API
+             calls and isn't worth the latency for a coursework UI. -->
         <div class="sidebar-filters px-4 py-3 border-b border-[color:var(--border-subtle)]
                     flex items-center gap-2 text-xs">
             <span class="text-[10px] uppercase tracking-wider font-mono
                          text-[color:var(--text-tertiary)] mr-1">
                 Show:
             </span>
-            <button class="px-2.5 py-1 rounded-md bg-[color:var(--bg-surface-2)]
-                           border border-[color:var(--border-muted)] text-[color:var(--text-primary)]
-                           text-[11px]">
+            <button class="filter-chip" data-filter="all" data-active="true">
                 All
             </button>
-            <button class="px-2.5 py-1 rounded-md text-[color:var(--text-secondary)]
-                           hover:bg-[color:var(--bg-surface-2)] text-[11px]">
+            <button class="filter-chip" data-filter="available" data-active="false">
                 Available
-            </button>
-            <button class="px-2.5 py-1 rounded-md text-[color:var(--text-secondary)]
-                           hover:bg-[color:var(--bg-surface-2)] text-[11px]">
-                Nearby
             </button>
         </div>
 

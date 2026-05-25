@@ -392,6 +392,32 @@ button, a, input, select, textarea {
   cursor: pointer;
 }
 
+/* Filter chips in the sidebar. State driven by data-active on each
+   button; map.js flips it on click. */
+.filter-chip {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-snap),
+    color      var(--dur-fast) var(--ease-snap),
+    border-color var(--dur-fast) var(--ease-snap);
+}
+.filter-chip:hover {
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+}
+.filter-chip[data-active="true"] {
+  background: var(--bg-surface-2);
+  border-color: var(--border-muted);
+  color: var(--text-primary);
+}
+
 /* List rows: hover slides a thin accent bar in from the left. Almost
    invisible at rest, satisfying on interaction. */
 .station-row {

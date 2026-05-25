@@ -18,6 +18,11 @@
     let markersById = new Map();
     let stationsCache = [];
 
+    // Filter / search state. The full list is in stationsCache; we
+    // recompute the visible subset on every input change.
+    let currentFilter = 'all';   // 'all' | 'available'
+    let currentSearch = '';      // free-text, case-insensitive
+
     /**
      * Build the custom divIcon HTML for a station marker. Uses an inline
      * SVG of a bolt — keeps the marker self-contained and resolution-
@@ -50,6 +55,13 @@
     function renderSidebar(stations) {
         const list = document.getElementById('station-list');
         if (!list) return;
+        if (!stations.length) {
+            list.innerHTML = `
+                <div class="px-6 py-12 text-center text-sm text-[color:var(--text-tertiary)]">
+                    No stations match your filter.
+                </div>`;
+            return;
+        }
         list.innerHTML = stations.map(s => `
             <div class="station-row" data-station-id="${s.id}" data-active-station="${s.active}">
                 <div class="flex items-start justify-between gap-3">
@@ -246,6 +258,52 @@
     }
 
     /**
+     * Decide whether a station passes the current filter + search.
+     *   - "all":       any station passes the filter step
+     *   - "available": admin-active AND has at least one connector
+     * Search is a case-insensitive substring match against name + address.
+     *
+     * Deeper free-slot availability would need one /availability request
+     * per connector per filter click — too slow / chatty for a sidebar
+     * filter. The active-AND-has-connectors definition is the practical
+     * "is this station usable at all?" check.
+     */
+    function isVisible(station) {
+        // Filter step
+        if (currentFilter === 'available') {
+            if (!station.active) return false;
+            if (!station.connectorCount) return false;
+        }
+        // Search step
+        if (currentSearch) {
+            const q = currentSearch.toLowerCase();
+            const haystack = (station.name + ' ' + station.address).toLowerCase();
+            if (!haystack.includes(q)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * Recompute the visible set and update both the sidebar list and the
+     * map markers. Keeping the two in sync matters: a user filtering for
+     * "Available" expects the map pins to drop in step with the list.
+     */
+    function applyFilters() {
+        const visible = stationsCache.filter(isVisible);
+        renderSidebar(visible);
+
+        // Show / hide markers without recreating them (cheap and preserves
+        // any open popup if its station is still visible).
+        for (const s of stationsCache) {
+            const marker = markersById.get(s.id);
+            if (!marker) continue;
+            const shouldShow = visible.some(v => v.id === s.id);
+            if (shouldShow && !map.hasLayer(marker)) marker.addTo(map);
+            else if (!shouldShow && map.hasLayer(marker)) map.removeLayer(marker);
+        }
+    }
+
+    /**
      * One-shot bootstrap. Called once on DOMContentLoaded by map.html.
      */
     async function init() {
@@ -270,13 +328,15 @@
             UI.toast('Failed to load stations', 'error');
             stationsCache = [];
         }
-        renderSidebar(stationsCache);
 
+        // Create one marker per station up front. applyFilters() then
+        // controls visibility on the map by add/remove rather than by
+        // tearing markers down and rebuilding them.
         stationsCache.forEach(s => {
             const marker = L.marker([s.latitude, s.longitude], {
                 icon: buildMarkerIcon(s),
                 opacity: s.active === false ? 0.55 : 1,
-            }).addTo(map);
+            });
 
             // Bind the popup ONCE at marker creation. Leaflet's own
             // marker-click handler then toggles it open/closed — if we
@@ -299,6 +359,30 @@
 
             markersById.set(s.id, marker);
         });
+
+        // Wire the search input → re-apply filters as the user types.
+        const searchInput = document.getElementById('station-search');
+        if (searchInput) {
+            searchInput.addEventListener('input', () => {
+                currentSearch = searchInput.value.trim();
+                applyFilters();
+            });
+        }
+
+        // Wire the filter chips. Active state is reflected on the
+        // button itself via data-active, which the CSS picks up.
+        document.querySelectorAll('.filter-chip').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-chip').forEach(b =>
+                    b.setAttribute('data-active',
+                        b === btn ? 'true' : 'false'));
+                currentFilter = btn.dataset.filter || 'all';
+                applyFilters();
+            });
+        });
+
+        // Initial render — also adds the markers to the map.
+        applyFilters();
 
         // ── Popup → slot picker wiring ──────────────────────────────
         // When ANY station popup opens, attach click handlers to its
