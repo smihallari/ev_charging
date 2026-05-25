@@ -361,6 +361,28 @@ button, a, input, select, textarea {
   pointer-events: none;
 }
 
+/* When the rail collapses to 60px the brand bolt + gap + hamburger no
+   longer fit side-by-side, so we hide the brand bolt and let the
+   hamburger sit alone. Without this, the hamburger gets clipped by the
+   sidebar's overflow:hidden and the user can't expand the rail again. */
+.app-shell[data-collapsed="true"] .sidebar > div:first-child > div:first-child {
+  display: none;
+}
+.app-shell[data-collapsed="true"] .sidebar > div:first-child {
+  justify-content: center;
+}
+
+/* Indicate the whole collapsed rail is a click target — ui.js installs a
+   delegated click handler that expands it from anywhere not on a real
+   control (link / button). */
+.app-shell[data-collapsed="true"] .sidebar {
+  cursor: pointer;
+}
+.app-shell[data-collapsed="true"] .sidebar a,
+.app-shell[data-collapsed="true"] .sidebar button {
+  cursor: pointer;
+}
+
 /* List rows: hover slides a thin accent bar in from the left. Almost
    invisible at rest, satisfying on interaction. */
 .station-row {
@@ -409,7 +431,10 @@ button, a, input, select, textarea {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  z-index: 50;
+  /* Above Leaflet (its panes top out around 700). Without this, the
+     modal backdrop only covers non-map areas (e.g. the sidebar) and the
+     modal card itself sits behind the map tiles. */
+  z-index: 1000;
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--dur-base) var(--ease-snap);
@@ -526,6 +551,14 @@ button, a, input, select, textarea {
     0 0 0 4px var(--warning-soft),
     0 4px 12px rgba(0, 0, 0, 0.5);
 }
+.station-marker[data-status="offline"] {
+  border-color: var(--text-tertiary);
+  color: var(--text-tertiary);
+  box-shadow:
+    0 0 0 4px rgba(120, 120, 130, 0.18),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+  opacity: 0.85;
+}
 
 /* Popups: kill Leaflet's white default. */
 .leaflet-popup-content-wrapper {
@@ -534,6 +567,12 @@ button, a, input, select, textarea {
   border: 1px solid var(--border-muted) !important;
   border-radius: 12px !important;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5) !important;
+  padding: 0 !important;
+}
+.leaflet-popup-content {
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.4 !important;
 }
 .leaflet-popup-tip {
   background: var(--bg-surface-1) !important;
@@ -541,6 +580,122 @@ button, a, input, select, textarea {
 }
 .leaflet-popup-close-button {
   color: var(--text-secondary) !important;
+  font-size: 22px !important;
+  padding: 6px 8px 0 0 !important;
+  z-index: 2;
+}
+.leaflet-popup-close-button:hover {
+  color: var(--text-primary) !important;
+}
+
+/* ── Station popup contents ─────────────────────────────────────────
+   Anchored to the pin via Leaflet. This is the user's primary entry
+   into the booking flow now (the old detail modal is gone).
+   ────────────────────────────────────────────────────────────────── */
+.ev-popup {
+  padding: 16px 16px 14px;
+  font-family: inherit;
+}
+.ev-popup-eyebrow {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-family: var(--font-mono);
+  color: var(--text-tertiary);
+  margin-bottom: 4px;
+}
+.ev-popup-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+  padding-right: 24px; /* room for the close button */
+}
+.ev-popup-address {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+.ev-popup-coords {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-tertiary);
+  margin-top: 6px;
+}
+.ev-popup-offline {
+  margin-top: 10px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--warning-soft);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  color: var(--warning);
+  font-size: 11px;
+  font-weight: 500;
+}
+.ev-popup-section-label {
+  margin-top: 14px;
+  margin-bottom: 6px;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-family: var(--font-mono);
+  color: var(--text-tertiary);
+}
+.ev-popup-connectors {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ev-popup-connector {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+.ev-popup-connector-info {
+  min-width: 0;
+}
+.ev-popup-connector-type {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.ev-popup-connector-meta {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-tertiary);
+  margin-top: 1px;
+}
+.ev-popup-book {
+  background: var(--accent);
+  color: #0a0a0b;
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-snap);
+  white-space: nowrap;
+}
+.ev-popup-book:hover {
+  background: var(--accent-hover, var(--accent));
+  filter: brightness(1.1);
+}
+.ev-popup-book:disabled {
+  background: var(--bg-surface-3);
+  color: var(--text-tertiary);
+  cursor: not-allowed;
+  filter: none;
+}
+.ev-popup-empty {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  padding: 8px 0;
 }
 
 
