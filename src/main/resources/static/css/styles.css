@@ -1,0 +1,825 @@
+/* ============================================================================
+   EV Charging Station Booking System — design tokens & shared styles
+
+   This stylesheet sits ON TOP of Tailwind (loaded via CDN in every HTML
+   page). Tailwind handles the utility-class workhorse; this file owns:
+
+     1. The design tokens (CSS custom properties) — single source of truth
+        for colours, spacing rhythm, type scale, motion curves.
+     2. Font loading + global resets that Tailwind doesn't ship.
+     3. A small set of custom classes for things that would be ugly inline:
+        - the textured auth background
+        - leaflet marker overrides (Leaflet ships its own CSS we have to
+          fight a little to keep on-brand)
+        - the sidebar collapse animation
+        - scrollbar styling.
+
+   Aesthetic: refined minimal, dark, technical. NOT sci-fi neural-network
+   flavour — this is a transit-grade booking surface. Restraint over flash.
+   ============================================================================ */
+
+
+/* ---------------------------------------------------------------------------
+   1. Fonts
+   --------------------------------------------------------------------------- */
+
+/* Geist + Geist Mono via Google Fonts. Geist is Vercel's open-source
+   typeface — engineered for technical UI, less generic than Inter or
+   Roboto, and pairs cleanly with its mono sibling for IDs / timestamps /
+   coordinates throughout the booking flow. */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap');
+
+
+/* ---------------------------------------------------------------------------
+   2. Tokens
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* --- Surface scale (darkest → lightest within the theme) ----------------
+     Five steps gives enough depth for layered cards/modals without ever
+     resorting to pure black, which looks cheap on OLED and harsh on LCD. */
+  --bg-canvas:    #0a0a0b;
+  --bg-surface-1: #111113;   /* sidebar / nav rail              */
+  --bg-surface-2: #17171a;   /* cards, list rows                */
+  --bg-surface-3: #1f1f23;   /* hovered rows / inputs           */
+  --bg-surface-4: #2a2a2f;   /* active states                   */
+
+  /* --- Borders -----------------------------------------------------------
+     Barely-there hairlines. Anything heavier feels desktop-app-from-2010.   */
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-muted:  rgba(255, 255, 255, 0.10);
+  --border-strong: rgba(255, 255, 255, 0.18);
+
+  /* --- Text --------------------------------------------------------------
+     Off-white primary, not pure white — pure white over near-black is
+     too contrasty and tires the eye on long sessions.                       */
+  --text-primary:   #fafafa;
+  --text-secondary: #8e8e93;
+  --text-tertiary:  #5a5a60;
+  --text-disabled:  #3a3a3f;
+
+  /* --- Accent ------------------------------------------------------------
+     One accent only. Electric green is the colour of an active charge —
+     a meaningful semantic choice for an EV product, and avoids the
+     purple-gradient-on-dark AI cliché.                                       */
+  --accent:         #22d3a4;
+  --accent-hover:   #1ebd92;
+  --accent-soft:    rgba(34, 211, 164, 0.12);
+  --accent-glow:    rgba(34, 211, 164, 0.20);
+
+  /* --- Semantic colours --------------------------------------------------
+     Restrained — the design relies on text + iconography for state more
+     than on colour saturation.                                              */
+  --danger:        #f87171;
+  --danger-soft:   rgba(248, 113, 113, 0.12);
+  --warning:       #fbbf24;
+  --warning-soft:  rgba(251, 191, 36, 0.12);
+  --info:          #60a5fa;
+  --info-soft:     rgba(96, 165, 250, 0.12);
+
+  /* --- Motion ------------------------------------------------------------
+     One snappy curve for UI affordances (buttons, hovers) and one slower
+     "deceleration" curve for layout-affecting transitions (sidebar,
+     modals). Naming them at the token level prevents drift.                  */
+  --ease-snap: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out:  cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast:  120ms;
+  --dur-base:  200ms;
+  --dur-slow:  320ms;
+
+  /* --- Sidebar geometry --------------------------------------------------
+     The two widths the sidebar oscillates between. Kept as variables so
+     JS / CSS / hover targets all agree without magic numbers.               */
+  --sidebar-w-expanded:  320px;
+  --sidebar-w-collapsed: 60px;
+}
+
+
+/* ---------------------------------------------------------------------------
+   3. Global resets + base
+   --------------------------------------------------------------------------- */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  /* Geist with a sensible fallback chain — system-ui prevents an awful
+     Times-style flash if the webfont fails to load. */
+  font-family: 'Geist', system-ui, -apple-system, sans-serif;
+  font-feature-settings: 'cv11', 'ss01';    /* small Geist tweaks */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.01em;                   /* Geist looks crisper tightened */
+}
+
+/* Mono for any element wearing the .font-mono class — IDs, coords,
+   times. Tailwind has a font-mono utility but defaults to a fallback
+   stack; this overrides to use Geist Mono specifically. */
+.font-mono,
+code,
+kbd {
+  font-family: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  font-feature-settings: normal;
+  letter-spacing: 0;
+}
+
+/* Remove the blue tap highlight on mobile and unify focus ring shape. */
+button, a, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Focus ring: a soft green halo, never the browser default. Two pixels
+   so it's visible against any background in our palette. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+
+/* ---------------------------------------------------------------------------
+   4. Scrollbars
+   --------------------------------------------------------------------------- */
+
+/* Thin, dark, on-theme scrollbars. The default chrome scrollbar in dark
+   themes looks like a leftover from 2003. */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--bg-surface-3);
+  border-radius: 4px;
+  transition: background var(--dur-fast) var(--ease-snap);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--bg-surface-4); }
+
+
+/* ---------------------------------------------------------------------------
+   5. Auth backdrop (login.html + register.html)
+   --------------------------------------------------------------------------- */
+
+/* A subtle radial + grid pattern. Far more interesting than a flat
+   background, but quiet enough not to compete with the centred card.
+
+   Implementation: layered backgrounds.
+     - top layer: faint dot grid
+     - middle: very soft radial accent in the upper-left
+     - base:    canvas colour                                                */
+.auth-backdrop {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(circle at 20% 10%, var(--accent-glow) 0%, transparent 40%),
+    radial-gradient(circle at 85% 90%, rgba(96, 165, 250, 0.06) 0%, transparent 35%),
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.04) 1px, transparent 0);
+  background-size:
+    100% 100%,
+    100% 100%,
+    24px 24px;
+  background-position:
+    0 0,
+    0 0,
+    -1px -1px;
+}
+
+/* The auth card itself: small, centred, with the lightest possible
+   border. A subtle inner glow on focus-within draws the eye when the
+   user starts typing. */
+.auth-card {
+  background: linear-gradient(180deg,
+    rgba(255, 255, 255, 0.02) 0%,
+    rgba(255, 255, 255, 0) 100%),
+    var(--bg-surface-1);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.4),
+    0 24px 64px -16px rgba(0, 0, 0, 0.6);
+  transition: border-color var(--dur-base) var(--ease-snap);
+}
+.auth-card:focus-within {
+  border-color: rgba(34, 211, 164, 0.20);
+}
+
+
+/* ---------------------------------------------------------------------------
+   6. Inputs
+   --------------------------------------------------------------------------- */
+
+/* Custom form inputs to match the dark theme. Tailwind's form utilities
+   exist but the CDN build is awkward for forms; one custom class is
+   cleaner. */
+.field {
+  width: 100%;
+  padding: 12px 14px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-family: inherit;
+  transition:
+    border-color var(--dur-fast) var(--ease-snap),
+    background    var(--dur-fast) var(--ease-snap),
+    box-shadow    var(--dur-fast) var(--ease-snap);
+}
+.field::placeholder { color: var(--text-tertiary); }
+.field:hover { background: var(--bg-surface-3); }
+.field:focus {
+  outline: none;
+  background: var(--bg-surface-3);
+  border-color: rgba(34, 211, 164, 0.35);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.field-error {
+  border-color: rgba(248, 113, 113, 0.50);
+}
+.field-error:focus {
+  border-color: rgba(248, 113, 113, 0.70);
+  box-shadow: 0 0 0 4px var(--danger-soft);
+}
+
+
+/* ---------------------------------------------------------------------------
+   7. Buttons
+   --------------------------------------------------------------------------- */
+
+/* Primary: solid accent. Used once per screen — the main CTA.        */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  background: var(--accent);
+  color: #062b1f;                /* dark-on-accent for AA contrast       */
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-snap),
+    transform  var(--dur-fast) var(--ease-snap),
+    box-shadow var(--dur-base) var(--ease-snap);
+  box-shadow: 0 0 0 0 var(--accent-glow);
+}
+.btn-primary:hover {
+  background: var(--accent-hover);
+  box-shadow: 0 0 0 6px var(--accent-soft);
+}
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled {
+  background: var(--bg-surface-3);
+  color: var(--text-disabled);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Secondary: ghosted, used for cancel / dismiss / less important actions. */
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: transparent;
+  color: var(--text-primary);
+  font-weight: 500;
+  font-size: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-muted);
+  cursor: pointer;
+  transition:
+    background    var(--dur-fast) var(--ease-snap),
+    border-color  var(--dur-fast) var(--ease-snap);
+}
+.btn-secondary:hover {
+  background: var(--bg-surface-2);
+  border-color: var(--border-strong);
+}
+
+/* Danger: cancel-booking and similar destructive operations. */
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: transparent;
+  color: var(--danger);
+  font-weight: 500;
+  font-size: 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(248, 113, 113, 0.30);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-snap);
+}
+.btn-danger:hover { background: var(--danger-soft); }
+
+
+/* ---------------------------------------------------------------------------
+   8. Sidebar
+   --------------------------------------------------------------------------- */
+
+/* The sidebar's width is driven by the data-collapsed attribute on a
+   parent, so the collapse / expand becomes a single CSS transition and
+   the JS code stays a one-liner (toggle the attribute). */
+.app-shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-w-expanded) 1fr;
+  height: 100vh;
+  transition: grid-template-columns var(--dur-slow) var(--ease-out);
+}
+.app-shell[data-collapsed="true"] {
+  grid-template-columns: var(--sidebar-w-collapsed) 1fr;
+}
+
+.sidebar {
+  background: var(--bg-surface-1);
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* Items in the sidebar fade as the rail shrinks. The collapse animation
+   is what sells the polish, so we orchestrate it: width snaps, content
+   fades. */
+.sidebar-label,
+.sidebar-search,
+.sidebar-filters {
+  transition: opacity var(--dur-base) var(--ease-snap);
+}
+.app-shell[data-collapsed="true"] .sidebar-label,
+.app-shell[data-collapsed="true"] .sidebar-search,
+.app-shell[data-collapsed="true"] .sidebar-filters {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* When the rail collapses to 60px the brand bolt + gap + hamburger no
+   longer fit side-by-side, so we hide the brand bolt and let the
+   hamburger sit alone. Without this, the hamburger gets clipped by the
+   sidebar's overflow:hidden and the user can't expand the rail again. */
+.app-shell[data-collapsed="true"] .sidebar > div:first-child > div:first-child {
+  display: none;
+}
+.app-shell[data-collapsed="true"] .sidebar > div:first-child {
+  justify-content: center;
+}
+
+/* At 60px the station / booking lists can't render anything readable —
+   the connector pill and coords leak out as a vertical stripe of cryptic
+   numbers. Hide the whole list and let the rail act as a pure nav rail
+   until the user expands it again. */
+.app-shell[data-collapsed="true"] #station-list,
+.app-shell[data-collapsed="true"] #bookings-list {
+  display: none;
+}
+
+/* Indicate the whole collapsed rail is a click target — ui.js installs a
+   delegated click handler that expands it from anywhere not on a real
+   control (link / button). */
+.app-shell[data-collapsed="true"] .sidebar {
+  cursor: pointer;
+}
+.app-shell[data-collapsed="true"] .sidebar a,
+.app-shell[data-collapsed="true"] .sidebar button {
+  cursor: pointer;
+}
+
+/* Filter chips in the sidebar. State driven by data-active on each
+   button; map.js flips it on click. */
+.filter-chip {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-snap),
+    color      var(--dur-fast) var(--ease-snap),
+    border-color var(--dur-fast) var(--ease-snap);
+}
+.filter-chip:hover {
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+}
+.filter-chip[data-active="true"] {
+  background: var(--bg-surface-2);
+  border-color: var(--border-muted);
+  color: var(--text-primary);
+}
+
+/* List rows: hover slides a thin accent bar in from the left. Almost
+   invisible at rest, satisfying on interaction. */
+.station-row {
+  position: relative;
+  padding: 14px 16px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border-subtle);
+  transition: background var(--dur-fast) var(--ease-snap);
+}
+.station-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%) scaleY(0);
+  width: 2px;
+  height: 60%;
+  background: var(--accent);
+  border-radius: 0 2px 2px 0;
+  transition: transform var(--dur-base) var(--ease-snap);
+  transform-origin: center;
+}
+.station-row:hover { background: var(--bg-surface-2); }
+.station-row:hover::before { transform: translateY(-50%) scaleY(1); }
+.station-row[data-active="true"] {
+  background: var(--bg-surface-2);
+}
+.station-row[data-active="true"]::before {
+  transform: translateY(-50%) scaleY(1);
+}
+
+
+/* ---------------------------------------------------------------------------
+   9. Modals
+   --------------------------------------------------------------------------- */
+
+/* Backdrop: full-screen blur. Subtle but reads as "context is preserved
+   underneath", which matters because the user came from the map. */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 10, 11, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  /* Above Leaflet (its panes top out around 700). Without this, the
+     modal backdrop only covers non-map areas (e.g. the sidebar) and the
+     modal card itself sits behind the map tiles. */
+  z-index: 1000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease-snap);
+}
+.modal-backdrop[data-open="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* The modal card itself: scale-from-95 entrance synced with the backdrop
+   fade. Together they feel like the page is depressing inward. */
+.modal-card {
+  background: var(--bg-surface-1);
+  border: 1px solid var(--border-muted);
+  border-radius: 16px;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  transform: scale(0.95);
+  transition: transform var(--dur-base) var(--ease-out);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.4),
+    0 32px 80px -16px rgba(0, 0, 0, 0.7);
+}
+.modal-backdrop[data-open="true"] .modal-card {
+  transform: scale(1);
+}
+
+
+/* ---------------------------------------------------------------------------
+   10. Leaflet overrides
+   --------------------------------------------------------------------------- */
+
+/* Leaflet ships its own light theme. We can't avoid loading its CSS
+   (the map breaks without it), so we override the few visual bits that
+   clash with the dark theme. */
+
+/* Attribution: keep the legal text visible but make it on-theme. */
+.leaflet-control-attribution {
+  background: rgba(10, 10, 11, 0.7) !important;
+  color: var(--text-tertiary) !important;
+  font-size: 10px !important;
+  padding: 2px 8px !important;
+  border-radius: 6px !important;
+  margin: 8px !important;
+}
+.leaflet-control-attribution a {
+  color: var(--text-secondary) !important;
+}
+
+/* Zoom buttons: dark surface, on-theme borders. */
+.leaflet-control-zoom a {
+  background: var(--bg-surface-1) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-subtle) !important;
+  width: 32px !important;
+  height: 32px !important;
+  line-height: 32px !important;
+  font-size: 18px !important;
+}
+.leaflet-control-zoom a:hover {
+  background: var(--bg-surface-2) !important;
+}
+.leaflet-control-zoom {
+  margin: 12px !important;
+  border-radius: 10px !important;
+  overflow: hidden !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* Tiles: filter the OSM raster tiles so the map blends with the dark
+   theme. Hue-rotate + invert is the well-known cheap trick — not as
+   beautiful as a real dark tile provider, but free and good enough.
+   Saturation pulled way down so streets and water aren't garish. */
+.leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) saturate(0.7);
+}
+
+/* The Leaflet container needs a solid background while tiles load. */
+.leaflet-container {
+  background: #1a1a1d !important;
+  font-family: inherit !important;
+}
+
+/* Custom station markers: small filled circles with the accent glow.
+   The HTML for these is built by JS in map.js — this CSS just styles
+   the divIcon. */
+.station-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: var(--bg-surface-1);
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 4px var(--accent-soft),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-snap);
+}
+.station-marker:hover {
+  transform: scale(1.1);
+}
+.station-marker[data-status="busy"] {
+  border-color: var(--warning);
+  color: var(--warning);
+  box-shadow:
+    0 0 0 4px var(--warning-soft),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+}
+.station-marker[data-status="offline"] {
+  border-color: var(--text-tertiary);
+  color: var(--text-tertiary);
+  box-shadow:
+    0 0 0 4px rgba(120, 120, 130, 0.18),
+    0 4px 12px rgba(0, 0, 0, 0.5);
+  opacity: 0.85;
+}
+
+/* Popups: kill Leaflet's white default. */
+.leaflet-popup-content-wrapper {
+  background: var(--bg-surface-1) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-muted) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5) !important;
+  padding: 0 !important;
+}
+.leaflet-popup-content {
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1.4 !important;
+}
+.leaflet-popup-tip {
+  background: var(--bg-surface-1) !important;
+  border: 1px solid var(--border-muted) !important;
+}
+.leaflet-popup-close-button {
+  color: var(--text-secondary) !important;
+  font-size: 22px !important;
+  padding: 6px 8px 0 0 !important;
+  z-index: 2;
+}
+.leaflet-popup-close-button:hover {
+  color: var(--text-primary) !important;
+}
+
+/* ── Station popup contents ─────────────────────────────────────────
+   Anchored to the pin via Leaflet. This is the user's primary entry
+   into the booking flow now (the old detail modal is gone).
+   ────────────────────────────────────────────────────────────────── */
+.ev-popup {
+  padding: 16px 16px 14px;
+  font-family: inherit;
+}
+.ev-popup-eyebrow {
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-family: var(--font-mono);
+  color: var(--text-tertiary);
+  margin-bottom: 4px;
+}
+.ev-popup-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.25;
+  padding-right: 24px; /* room for the close button */
+}
+.ev-popup-address {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+.ev-popup-coords {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-tertiary);
+  margin-top: 6px;
+}
+.ev-popup-offline {
+  margin-top: 10px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--warning-soft);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  color: var(--warning);
+  font-size: 11px;
+  font-weight: 500;
+}
+.ev-popup-section-label {
+  margin-top: 14px;
+  margin-bottom: 6px;
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-family: var(--font-mono);
+  color: var(--text-tertiary);
+}
+.ev-popup-connectors {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ev-popup-connector {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+}
+.ev-popup-connector-info {
+  min-width: 0;
+}
+.ev-popup-connector-type {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.ev-popup-connector-meta {
+  font-size: 10px;
+  font-family: var(--font-mono);
+  color: var(--text-tertiary);
+  margin-top: 1px;
+}
+.ev-popup-book {
+  background: var(--accent);
+  color: #0a0a0b;
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-snap);
+  white-space: nowrap;
+}
+.ev-popup-book:hover {
+  background: var(--accent-hover, var(--accent));
+  filter: brightness(1.1);
+}
+.ev-popup-book:disabled {
+  background: var(--bg-surface-3);
+  color: var(--text-tertiary);
+  cursor: not-allowed;
+  filter: none;
+}
+.ev-popup-empty {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  padding: 8px 0;
+}
+
+
+/* ---------------------------------------------------------------------------
+   11. Toast / notification
+   --------------------------------------------------------------------------- */
+
+.toast-stack {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 60;
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  background: var(--bg-surface-1);
+  border: 1px solid var(--border-muted);
+  border-left: 3px solid var(--accent);
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--text-primary);
+  min-width: 280px;
+  max-width: 360px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  animation: toast-in var(--dur-slow) var(--ease-out);
+}
+.toast[data-variant="error"]   { border-left-color: var(--danger); }
+.toast[data-variant="warning"] { border-left-color: var(--warning); }
+.toast[data-variant="info"]    { border-left-color: var(--info); }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0);   }
+}
+
+
+/* ---------------------------------------------------------------------------
+   12. Status pills (booking statuses, slot availability)
+   --------------------------------------------------------------------------- */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  font-family: 'Geist Mono', monospace;
+}
+.pill::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.pill-active    { background: var(--accent-soft);  color: var(--accent); }
+.pill-cancelled { background: var(--bg-surface-3); color: var(--text-tertiary); }
+.pill-completed { background: var(--info-soft);   color: var(--info); }
+.pill-busy      { background: var(--warning-soft);color: var(--warning); }
+
+
+/* ---------------------------------------------------------------------------
+   13. Tiny utilities the project uses repeatedly
+   --------------------------------------------------------------------------- */
+
+/* Hide content but keep it accessible to screen readers. */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Card shell used inside modals and elsewhere. */
+.card {
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 16px;
+}
