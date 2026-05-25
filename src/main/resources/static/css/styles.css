@@ -372,6 +372,15 @@ button, a, input, select, textarea {
   justify-content: center;
 }
 
+/* At 60px the station / booking lists can't render anything readable —
+   the connector pill and coords leak out as a vertical stripe of cryptic
+   numbers. Hide the whole list and let the rail act as a pure nav rail
+   until the user expands it again. */
+.app-shell[data-collapsed="true"] #station-list,
+.app-shell[data-collapsed="true"] #bookings-list {
+  display: none;
+}
+
 /* Indicate the whole collapsed rail is a click target — ui.js installs a
    delegated click handler that expands it from anywhere not on a real
    control (link / button). */
