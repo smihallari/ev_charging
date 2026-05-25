@@ -32,6 +32,10 @@
 
     /**
      * Restore the sidebar state on page load. Called once on DOMContentLoaded.
+     * Also installs a click handler on the rail so that when it's collapsed,
+     * clicking *anywhere* on it expands it — this is the safety net for
+     * cases where the hamburger button itself ends up clipped by the
+     * narrow rail's overflow:hidden.
      */
     function restoreSidebar() {
         const shell = document.querySelector('.app-shell');
@@ -39,6 +43,19 @@
         const saved = localStorage.getItem('ev-booking-sidebar-collapsed');
         if (saved === 'true') {
             shell.setAttribute('data-collapsed', 'true');
+        }
+
+        // Click-to-expand fallback. Only acts when the rail is collapsed,
+        // and ignores clicks on real controls (links, buttons) so that
+        // sidebar nav icons keep working as nav links.
+        const rail = shell.querySelector('.sidebar');
+        if (rail) {
+            rail.addEventListener('click', (e) => {
+                if (shell.getAttribute('data-collapsed') !== 'true') return;
+                // Let nav links / buttons (e.g. logout) do their own thing.
+                if (e.target.closest('a, button')) return;
+                toggleSidebar();
+            });
         }
     }
 
