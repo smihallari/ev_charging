@@ -745,7 +745,11 @@ button, a, input, select, textarea {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  z-index: 60;
+  /* Above the modal backdrop (z-index 1000). Toasts are the topmost UI
+     in the app — without this they're occluded by a still-closing modal
+     during the backdrop's fade-out transition, and the success message
+     never appears to the user. */
+  z-index: 1100;
   pointer-events: none;
 }
 .toast {
