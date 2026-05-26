@@ -123,7 +123,11 @@
         const cfg = window.APP_CONFIG;
         const slots = [];
         const now = new Date();
-        const isToday = date === now.toISOString().slice(0, 10);
+        // Compare against LOCAL today, not toISOString() which is UTC.
+        // For users in non-UTC timezones late at night, the UTC date and
+        // the local date can differ, which used to make isToday=false on
+        // a same-day picker and skip the past-slot filtering below.
+        const isToday = date === UI.localTodayISO();
         const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
         for (let h = cfg.SLOT_DAY_START_HOUR;
@@ -146,6 +150,14 @@
 
             const inPast = isToday && slotStartMin <= nowMinutes;
 
+            // Single string so the renderer can produce a meaningful label
+            // ('Booked' vs 'Past') instead of lumping both into 'unavailable'.
+            // 'taken' wins over 'past' if both apply (rare edge case where a
+            // booking starts after now() but the slot itself is in the past).
+            let reason = null;
+            if (taken)       reason = 'taken';
+            else if (inPast) reason = 'past';
+
             slots.push({
                 id: `${connectorId}-${date}-${startTime}`,
                 connectorId,
@@ -153,6 +165,7 @@
                 startTime,
                 endTime,
                 available: !taken && !inPast,
+                reason,
             });
         }
         return slots;

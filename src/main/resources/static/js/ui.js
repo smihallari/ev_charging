@@ -162,6 +162,23 @@
         return hhmm || '';
     }
 
+    /**
+     * Today's date in LOCAL time, formatted as YYYY-MM-DD.
+     *
+     * Why not `new Date().toISOString().slice(0,10)`? Because that returns
+     * the UTC date. For users east of UTC late at night, or west of UTC
+     * early in the morning, the UTC date is yesterday or tomorrow — which
+     * is the wrong answer for an availability calendar that the user
+     * thinks of in their own local time.
+     */
+    function localTodayISO() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }
+
     // ----------------------------------------------------------------------
     // Boot
     // ----------------------------------------------------------------------
@@ -181,5 +198,6 @@
         escapeHtml,
         formatDate,
         formatTime,
+        localTodayISO,
     };
 })();

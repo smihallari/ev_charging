@@ -150,7 +150,9 @@
         dateInput.value = booking.date;
         startInput.value = booking.startTime;
         endInput.value   = booking.endTime;
-        dateInput.min = new Date().toISOString().slice(0, 10);
+        // Use the local today (not UTC via toISOString) so the date
+        // picker's "min" matches what the user sees in their own time.
+        dateInput.min = UI.localTodayISO();
 
         const saveBtn = modal.querySelector('[data-action="save"]');
         saveBtn.onclick = async () => {

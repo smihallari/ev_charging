@@ -803,6 +803,7 @@ button, a, input, select, textarea {
 .pill-cancelled { background: var(--bg-surface-3); color: var(--text-tertiary); }
 .pill-completed { background: var(--info-soft);   color: var(--info); }
 .pill-busy      { background: var(--warning-soft);color: var(--warning); }
+.pill-past      { background: var(--bg-surface-3);color: var(--text-tertiary); }
 
 
 /* ---------------------------------------------------------------------------

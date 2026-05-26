@@ -192,8 +192,10 @@
         stationLabel.textContent = station.name;
         connectorLabel.textContent = `Connector #${connectorId}`;
 
-        // Default to today; forbid past dates with min=.
-        const todayISO = new Date().toISOString().slice(0, 10);
+        // Default to today; forbid past dates with min=. Use the local
+        // today (not toISOString(), which is UTC) so users east of UTC
+        // late at night see TODAY's slots, not yesterday's.
+        const todayISO = UI.localTodayISO();
         dateInput.value = todayISO;
         dateInput.min   = todayISO;
 
@@ -211,7 +213,17 @@
                         </div>`;
                     return;
                 }
-                slotsContainer.innerHTML = slots.map(slot => `
+                slotsContainer.innerHTML = slots.map(slot => {
+                    // Two flavours of unavailable: 'taken' (booked by someone)
+                    // and 'past' (the slot start is earlier than now()). Label
+                    // them differently so the user understands which is which.
+                    const label = slot.available
+                        ? 'Free'
+                        : (slot.reason === 'past' ? 'Past' : 'Booked');
+                    const pillClass = slot.available
+                        ? 'pill-active'
+                        : (slot.reason === 'past' ? 'pill-past' : 'pill-busy');
+                    return `
                     <button class="card w-full flex items-center justify-between
                         ${slot.available ? 'hover:border-[color:var(--accent)] cursor-pointer' : 'opacity-50 cursor-not-allowed'}"
                         ${slot.available ? '' : 'disabled'}
@@ -224,11 +236,11 @@
                                 ${slot.startTime} <span class="text-[color:var(--text-tertiary)]">→</span> ${slot.endTime}
                             </div>
                         </div>
-                        <span class="pill ${slot.available ? 'pill-active' : 'pill-busy'}">
-                            ${slot.available ? 'Free' : 'Booked'}
+                        <span class="pill ${pillClass}">
+                            ${label}
                         </span>
-                    </button>
-                `).join('');
+                    </button>`;
+                }).join('');
 
                 slotsContainer.querySelectorAll('button[data-slot-id]').forEach(b => {
                     b.addEventListener('click', async () => {
@@ -303,15 +315,16 @@
      */
     async function refreshAvailability() {
         try {
-            const todayISO = new Date().toISOString().slice(0, 10);
+            const todayISO = UI.localTodayISO();
             const rows = await API.listStationAvailability(todayISO);
             availabilityByStationId = new Map(
                 rows.map(r => [r.stationId, r])
             );
         } catch (e) {
-            // Soft-fail: the filter just hides everything until a retry.
-            // We don't toast — a failed availability fetch shouldn't
-            // bother the user unless they actually try to use the filter.
+            // Soft-fail in the UI — the filter just hides everything until
+            // a retry — but log to the console so a failure during dev is
+            // obvious instead of silently showing "No stations match".
+            console.error('Availability fetch failed:', e);
             availabilityByStationId = new Map();
         }
     }
