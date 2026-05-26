@@ -302,12 +302,20 @@
                 <div>
                     <label class="block mb-2 text-xs uppercase tracking-wider font-mono
                                   text-[color:var(--text-tertiary)]">Start</label>
-                    <input data-field="start" type="time" class="field" step="3600">
+                    <!-- Dropdown of valid hourly slots — populated by
+                         bookings.js from the configured day-range, minus
+                         past hours when the date is today. Prevents the
+                         user from typing arbitrary times like 10:16. -->
+                    <select data-field="start" class="field"></select>
                 </div>
                 <div>
                     <label class="block mb-2 text-xs uppercase tracking-wider font-mono
                                   text-[color:var(--text-tertiary)]">End</label>
-                    <input data-field="end" type="time" class="field" step="3600">
+                    <!-- Derived from Start (always Start + 1 hour). Read-only
+                         so the user can't introduce off-grid windows. -->
+                    <div data-field="end"
+                         class="field font-mono"
+                         style="display:flex;align-items:center;color:var(--text-secondary)">—</div>
                 </div>
             </div>
         </div>
