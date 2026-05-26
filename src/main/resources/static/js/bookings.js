@@ -97,6 +97,7 @@
             `pill ${STATUS_PILL_CLASS[booking.status] || 'pill-cancelled'}`;
 
         const cancelBtn = modal.querySelector('[data-action="cancel"]');
+        const modifyBtn = modal.querySelector('[data-action="modify"]');
         if (booking.status === 'ACTIVE') {
             cancelBtn.style.display = '';
             cancelBtn.onclick = async () => {
@@ -110,11 +111,79 @@
                     UI.toast('Cancel failed', 'error');
                 }
             };
+            modifyBtn.style.display = '';
+            modifyBtn.onclick = () => {
+                UI.closeModal('booking-modal');
+                openEditModal(booking);
+            };
         } else {
             cancelBtn.style.display = 'none';
+            modifyBtn.style.display = 'none';
         }
 
         UI.openModal('booking-modal');
+    }
+
+    /**
+     * Open the modify-booking modal pre-filled with the booking's current
+     * date and times. Save calls PUT /api/bookings/{id} via API.updateBooking.
+     * The backend's GlobalExceptionHandler maps overlap → 409, past slot /
+     * end-before-start / not-modifiable → 400; we relay its message verbatim
+     * so the user sees the actual reason instead of a generic failure.
+     */
+    function openEditModal(booking) {
+        const modal = document.getElementById('booking-edit-modal');
+        if (!modal) return;
+
+        modal.querySelector('[data-field="id"]').textContent       = `#${booking.id}`;
+        modal.querySelector('[data-field="station"]').textContent  = booking.station.name;
+        modal.querySelector('[data-field="connector"]').textContent =
+            `Connector #${booking.connector.id} · ${booking.connector.type}`;
+
+        const dateInput  = modal.querySelector('[data-field="date"]');
+        const startInput = modal.querySelector('[data-field="start"]');
+        const endInput   = modal.querySelector('[data-field="end"]');
+
+        // Prefill with the current booking values. Forbid past dates at
+        // the input level — the backend will catch any sneakier attempt
+        // anyway, but the date picker should match what's actually allowed.
+        dateInput.value = booking.date;
+        startInput.value = booking.startTime;
+        endInput.value   = booking.endTime;
+        dateInput.min = new Date().toISOString().slice(0, 10);
+
+        const saveBtn = modal.querySelector('[data-action="save"]');
+        saveBtn.onclick = async () => {
+            const date      = dateInput.value;
+            const startTime = startInput.value;
+            const endTime   = endInput.value;
+            if (!date || !startTime || !endTime) {
+                UI.toast('Date and times are required', 'error');
+                return;
+            }
+            if (endTime <= startTime) {
+                // Local guard — the backend would reject too, but no point
+                // round-tripping for an obviously-wrong window.
+                UI.toast('End time must be after start time', 'error');
+                return;
+            }
+            try {
+                await API.updateBooking(booking.id, { date, startTime, endTime });
+                UI.toast('Booking updated');
+                UI.closeModal('booking-edit-modal');
+                // Refresh from the source of truth instead of patching
+                // the cache locally — the response status / timestamps
+                // could have shifted in ways the client can't predict.
+                await init();
+            } catch (e) {
+                const msg = e.status === 409
+                    ? 'That slot is already taken. Please pick another time.'
+                    : (e.body?.message || 'Could not update booking');
+                UI.toast(msg, 'error');
+            }
+        };
+
+        UI.openModal('booking-edit-modal');
     }
 
     async function init() {

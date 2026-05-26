@@ -246,7 +246,75 @@
 
         <div class="flex items-center gap-2 pt-2 border-t border-[color:var(--border-subtle)]">
             <button data-modal-close class="btn-secondary flex-1">Close</button>
-            <button data-action="cancel" class="btn-danger flex-1">Cancel booking</button>
+            <button data-action="modify" class="btn-secondary flex-1">Modify</button>
+            <button data-action="cancel" class="btn-danger  flex-1">Cancel booking</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================================
+     Modal: Modify booking
+     ----------------------------------------------------------------------------
+     Three inputs (date / start time / end time) + Save. Hits
+     PUT /api/bookings/{id}. The backend enforces every constraint we care
+     about — booking must still be CONFIRMED, slot must not have started,
+     new window must not overlap another booking on the same connector — so
+     the client just relays the response message on failure (409 overlap,
+     400 past slot or bad ordering, 403 not your booking).
+     ============================================================================ -->
+<div id="booking-edit-modal" class="modal-backdrop" data-open="false">
+    <div class="modal-card p-6">
+
+        <div class="flex items-start justify-between gap-4 mb-6">
+            <div class="min-w-0">
+                <div class="text-[10px] uppercase tracking-wider font-mono
+                            text-[color:var(--text-tertiary)] mb-1">
+                    Modify booking <span data-field="id" class="font-mono">—</span>
+                </div>
+                <h2 data-field="station" class="text-xl font-medium tracking-tight truncate">
+                    —
+                </h2>
+                <div data-field="connector" class="text-sm font-mono
+                                                   text-[color:var(--text-secondary)] mt-1">
+                    —
+                </div>
+            </div>
+            <button data-modal-close
+                    class="w-8 h-8 rounded-md hover:bg-[color:var(--bg-surface-2)]
+                           flex items-center justify-center
+                           text-[color:var(--text-secondary)] transition-colors shrink-0">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="space-y-3 mb-6">
+            <div>
+                <label class="block mb-2 text-xs uppercase tracking-wider font-mono
+                              text-[color:var(--text-tertiary)]">Date</label>
+                <input data-field="date" type="date" class="field">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block mb-2 text-xs uppercase tracking-wider font-mono
+                                  text-[color:var(--text-tertiary)]">Start</label>
+                    <input data-field="start" type="time" class="field" step="3600">
+                </div>
+                <div>
+                    <label class="block mb-2 text-xs uppercase tracking-wider font-mono
+                                  text-[color:var(--text-tertiary)]">End</label>
+                    <input data-field="end" type="time" class="field" step="3600">
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-4 border-t border-[color:var(--border-subtle)]">
+            <button data-modal-close class="btn-secondary flex-1">Cancel</button>
+            <button data-action="save" class="btn-primary flex-1">Save changes</button>
         </div>
     </div>
 </div>
