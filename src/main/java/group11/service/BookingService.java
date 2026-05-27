@@ -72,11 +72,24 @@ public class BookingService {
     @Transactional
     public BookingResponse update(Long id, UpdateBookingRequest req, String username, boolean isAdmin) {
         Booking booking = getOwnedOrThrow(id, username, isAdmin);
-        ensureModifiable(booking);
-        validateWindow(req.date(), req.startTime(), req.endTime());
 
-        booking.applyTimes(req.date(), req.startTime(), req.endTime());
-        guardOverlap(booking.getConnector().getId(), booking.getStartsAt(), booking.getEndsAt(), booking.getId());
+        if (req.status() != null) {
+            if (!isAdmin) {
+                throw new ForbiddenException("Only administrators may change a booking's status");
+            }
+            applyStatusChange(booking, req.status());
+        }
+
+        boolean timeChanged = !booking.getStartsAt().equals(LocalDateTime.of(req.date(), req.startTime()))
+                || !booking.getEndsAt().equals(LocalDateTime.of(req.date(), req.endTime()));
+
+        if (timeChanged) {
+            ensureModifiable(booking);
+            validateWindow(req.date(), req.startTime(), req.endTime());
+            booking.applyTimes(req.date(), req.startTime(), req.endTime());
+            guardOverlap(booking.getConnector().getId(),
+                    booking.getStartsAt(), booking.getEndsAt(), booking.getId());
+        }
 
         return saveCatchingConstraint(booking);
     }
@@ -109,6 +122,14 @@ public class BookingService {
         return booking;
     }
 
+    private void applyStatusChange(Booking booking, BookingStatus newStatus) {
+        if (newStatus == BookingStatus.COMPLETED
+                && booking.getStartsAt().isAfter(LocalDateTime.now())) {
+            throw new BadRequestException("A booking cannot be completed before its start time");
+        }
+        booking.setStatus(newStatus);
+    }
+
     private void validateWindow(LocalDate date, LocalTime start, LocalTime end) {
         if (!end.isAfter(start)) {
             throw new BadRequestException("End time must be after start time");
@@ -139,6 +160,14 @@ public class BookingService {
         }
     }
 
+    private String deriveStatus(Booking b) {
+        if (b.getStatus() == BookingStatus.CONFIRMED
+                && b.getEndsAt().isBefore(LocalDateTime.now())) {
+            return BookingStatus.COMPLETED.name();
+        }
+        return b.getStatus().name();
+    }
+
     /**
      * Persists the booking. Even if two concurrent requests both pass the
      * application pre-check, the database GiST exclusion constraint guarantees
@@ -166,6 +195,6 @@ public class BookingService {
                 b.getBookingDate(),
                 b.getStartTime(),
                 b.getEndTime(),
-                b.getStatus().name());
+                deriveStatus(b));
     }
 }
