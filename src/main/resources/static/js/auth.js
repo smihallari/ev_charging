@@ -1,14 +1,6 @@
-/* ============================================================================
-   auth.js — token storage and role gating
-
-   Reads/writes the JWT and user profile through localStorage keys defined
-   in config.js. Provides isLoggedIn / getRole / logout helpers used by
-   the page bootstrap of every authenticated page.
-
-   The JWT expiry is stored alongside the token so isLoggedIn() can return
-   false the moment the token would be rejected by the server, instead of
-   waiting for the first 401 to redirect.
-   ============================================================================ */
+/* 
+   auth.js fortoken storage and role gating 
+*/
 
 (function () {
     'use strict';
@@ -17,7 +9,7 @@
     const USER_KEY  = window.APP_CONFIG.USER_STORAGE_KEY;
     const EXP_KEY   = TOKEN_KEY + '-exp';
 
-    /** Persist the result of API.login / API.register. */
+    // Persist the result of API.login / API.register 
     function saveSession(authResponse) {
         localStorage.setItem(TOKEN_KEY, authResponse.token);
         localStorage.setItem(USER_KEY,  JSON.stringify(authResponse.user));
@@ -36,11 +28,7 @@
         const raw = localStorage.getItem(USER_KEY);
         try { return raw ? JSON.parse(raw) : null; } catch { return null; }
     }
-
-    /**
-     * Logged in iff a token is stored AND, if we know the expiry, it
-     * hasn't passed. Filters out the dead-token state proactively.
-     */
+ 
     function isLoggedIn() {
         if (!localStorage.getItem(TOKEN_KEY)) return false;
         const exp = localStorage.getItem(EXP_KEY);
@@ -60,11 +48,7 @@
         clearSession();
         window.location.href = 'login.html';
     }
-
-    /**
-     * Guard a page: if not logged in, redirect to login. Call at the
-     * top of every authenticated page's inline script.
-     */
+ 
     function requireAuth() {
         if (!isLoggedIn()) {
             window.location.replace('login.html');
