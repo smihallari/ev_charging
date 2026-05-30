@@ -10,10 +10,7 @@
 <body class="bg-[color:var(--bg-canvas)] text-[color:var(--text-primary)]">
 
 <div class="app-shell">
-
-    <!-- =========================================================
-         Sidebar (same shell as map.html)
-         ========================================================= -->
+ 
     <aside class="sidebar">
 
         <div class="px-4 py-4 flex items-center gap-3 border-b border-[color:var(--border-subtle)]">
@@ -94,7 +91,7 @@
             <!-- Populated by bookings.js -->
         </div>
 
-        <!-- Account footer (identical to map.html) ---------------------- -->
+        <!-- Account footer ---------------------- -->
         <div class="border-t border-[color:var(--border-subtle)] px-4 py-3
                     flex items-center gap-3">
             <div class="w-8 h-8 rounded-full bg-[color:var(--bg-surface-3)]
@@ -124,10 +121,7 @@
             </button>
         </div>
     </aside>
-
-    <!-- =========================================================
-         Main column — empty state with helpful prompt
-         ========================================================= -->
+ 
     <main class="relative min-w-0 overflow-y-auto">
 
         <!-- Page header -->
@@ -185,10 +179,8 @@
         </div>
     </main>
 </div>
-
-<!-- ============================================================================
-     Modal: Booking detail (cancel from here)
-     ============================================================================ -->
+ 
+<!-- Modal: Booking detail (cancel from here) --> 
 <div id="booking-modal" class="modal-backdrop" data-open="false">
     <div class="modal-card p-6">
 
@@ -252,16 +244,7 @@
     </div>
 </div>
 
-<!-- ============================================================================
-     Modal: Modify booking
-     ----------------------------------------------------------------------------
-     Three inputs (date / start time / end time) + Save. Hits
-     PUT /api/bookings/{id}. The backend enforces every constraint we care
-     about — booking must still be CONFIRMED, slot must not have started,
-     new window must not overlap another booking on the same connector — so
-     the client just relays the response message on failure (409 overlap,
-     400 past slot or bad ordering, 403 not your booking).
-     ============================================================================ -->
+<!-- Modal: Modify booking -->
 <div id="booking-edit-modal" class="modal-backdrop" data-open="false">
     <div class="modal-card p-6">
 
@@ -301,18 +284,12 @@
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block mb-2 text-xs uppercase tracking-wider font-mono
-                                  text-[color:var(--text-tertiary)]">Start</label>
-                    <!-- Dropdown of valid hourly slots — populated by
-                         bookings.js from the configured day-range, minus
-                         past hours when the date is today. Prevents the
-                         user from typing arbitrary times like 10:16. -->
+                                  text-[color:var(--text-tertiary)]">Start</label> 
                     <select data-field="start" class="field"></select>
                 </div>
                 <div>
                     <label class="block mb-2 text-xs uppercase tracking-wider font-mono
-                                  text-[color:var(--text-tertiary)]">End</label>
-                    <!-- Derived from Start (always Start + 1 hour). Read-only
-                         so the user can't introduce off-grid windows. -->
+                                  text-[color:var(--text-tertiary)]">End</label> 
                     <div data-field="end"
                          class="field font-mono"
                          style="display:flex;align-items:center;color:var(--text-secondary)">—</div>
@@ -334,7 +311,7 @@
 <script src="js/auth.js"></script>
 <script src="js/bookings.js"></script>
 <script>
-    // Auth guard — redirect to login if no valid session.
+    // Auth guardredirect to login if no valid session.
     Auth.requireAuth();
 
     (function () {
@@ -352,8 +329,7 @@
     document.addEventListener('DOMContentLoaded', async () => {
         await BookingsView.init();
 
-        // Populate stats by counting the rendered rows. Quick and avoids
-        // a separate aggregation endpoint.
+        // Populate stats by counting the rendered rows toavoid separate aggregation endpoint.
         const bookings = await API.listMyBookings();
         document.getElementById('stat-upcoming').textContent =
             bookings.filter(b => b.status === 'ACTIVE').length;

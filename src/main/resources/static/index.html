@@ -6,9 +6,7 @@
     <script src="js/config.js"></script>
     <script src="js/auth.js"></script>
     <script>
-        // Redirect to map if logged in, otherwise to login. This page
-        // never renders any UI — it exists only to make the bare domain
-        // root do the right thing.
+        // Redirect to map if logged in, otherwise to login.  
         window.location.replace(window.Auth.isLoggedIn() ? 'map.html' : 'login.html');
     </script>
 </head>

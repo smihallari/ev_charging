@@ -4,27 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign in — EV Booking</title>
-
-    <!-- Tailwind via CDN. No build step. -->
+ 
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Shared design tokens, fonts, and custom classes. Loaded after
-         Tailwind so its utilities can be overridden where needed. -->
+ 
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body class="auth-backdrop">
 
-<!-- ============================================================================
-     Login page
-     ============================================================================
-     Layout:
-       - The page fills the viewport and centres the card both axes.
-       - A muted top-left brand mark anchors the page without competing
-         with the form.
-     ============================================================================ -->
-
-<!-- Brand mark, top-left. Mono font + accent glyph reads "infrastructure",
-     which is the tone we want for a charging-network product. -->
+<!--Login page -->
+ 
 <header class="absolute top-6 left-6 flex items-center gap-2.5">
     <div class="w-8 h-8 rounded-lg bg-[color:var(--bg-surface-2)]
                 border border-[color:var(--border-subtle)]
@@ -106,7 +94,7 @@
             Create an account
         </a>
 
-        <!-- Demo credentials hint — these accounts are seeded by V2__seed_data.sql -->
+        <!-- Demo credentials, these accounts are seeded by V2__seed_data.sql -->
         <div class="mt-6 text-[10px] font-mono uppercase tracking-wider
                     text-[color:var(--text-tertiary)] text-center">
             Demo · admin / admin123 · driver01 / driver123
@@ -143,11 +131,10 @@
         try {
             const res = await API.login(username, password);
             Auth.saveSession(res);
-            // Admins land on the admin console; drivers on the map.
+            // Admins land on the admin console, drivers on the map.
             window.location.href = res.user.role === 'ADMIN' ? 'admin.html' : 'map.html';
         } catch (err) {
-            // 401 from the backend = bad credentials. Anything else is
-            // a transport-level problem worth surfacing differently.
+            // 401 from the backend = bad credentials. 
             const msg = err.status === 401
                 ? 'Invalid username or password'
                 : (err.body?.message || 'Sign-in failed. Please try again.');

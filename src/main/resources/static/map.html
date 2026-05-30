@@ -4,34 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Stations — EV Booking</title>
-
-    <!-- Tailwind via CDN. -->
+ 
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Leaflet CSS — required for the map container to render correctly.
-         Our styles.css overrides the bits that clash with dark theme. -->
+ 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
     <link rel="stylesheet" href="css/styles.css">
 </head>
 <body class="bg-[color:var(--bg-canvas)] text-[color:var(--text-primary)]">
-
-<!-- ============================================================================
-     App shell — CSS grid with two columns. The sidebar collapses by toggling
-     a data attribute on this element; the grid-template-columns transition
-     does the actual width animation (defined in styles.css).
-     ============================================================================ -->
+ 
 <div class="app-shell">
-
-    <!-- =========================================================
-         Sidebar
-         ========================================================= -->
+ 
     <aside class="sidebar">
 
         <!-- Brand / collapse trigger ---------------------------- -->
         <div class="px-4 py-4 flex items-center gap-3 border-b border-[color:var(--border-subtle)]">
-
-            <!-- Brand mark + name. The whole row is clickable, but
-                 only the right-hand chevron toggles the sidebar. -->
+ 
             <div class="w-8 h-8 rounded-lg bg-[color:var(--bg-surface-2)]
                         border border-[color:var(--border-subtle)]
                         flex items-center justify-center text-[color:var(--accent)]
@@ -126,12 +113,7 @@
         </div>
 
         <!-- Filter chips ------------------------------------------------- -->
-        <!-- "Nearby" was removed because we don't have permission /
-             reliable infra to read the user's geolocation. "Available"
-             keeps stations that are admin-active AND have at least one
-             connector — the practical "is this station usable?" check.
-             Real free-right-now availability would need N extra API
-             calls and isn't worth the latency for a coursework UI. -->
+        <!-- "Nearby" was removed because we don't have permission to read the user's geolocation. -->
         <div class="sidebar-filters px-4 py-3 border-b border-[color:var(--border-subtle)]
                     flex items-center gap-2 text-xs">
             <span class="text-[10px] uppercase tracking-wider font-mono
@@ -183,14 +165,10 @@
         </div>
     </aside>
 
-    <!-- =========================================================
-         Map column
-         ========================================================= -->
+    <!-- Map column -->
     <main class="relative min-w-0">
         <div id="map" class="absolute inset-0"></div>
-
-        <!-- Floating overlay: top-right, shows the current network status.
-             Adds a sense of "live data" — small detail that elevates. -->
+ 
         <div class="absolute top-4 right-4 z-[400] flex items-center gap-2
                     bg-[color:var(--bg-surface-1)]/90 backdrop-blur
                     border border-[color:var(--border-subtle)]
@@ -205,9 +183,7 @@
     </main>
 </div>
 
-<!-- ============================================================================
-     Modal: Slot picker
-     ============================================================================ -->
+<!--  Modal: Slot picker -->
 <div id="slot-modal" class="modal-backdrop" data-open="false">
     <div class="modal-card p-6">
 
@@ -248,10 +224,7 @@
 
     </div>
 </div>
-
-<!-- ============================================================================
-     Scripts
-     ============================================================================ -->
+ 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/config.js"></script>
 <script src="js/ui.js"></script>
@@ -259,7 +232,7 @@
 <script src="js/auth.js"></script>
 <script src="js/map.js"></script>
 <script>
-    // Auth guard — redirect to login if no valid session.
+    // Auth guard 
     Auth.requireAuth();
 
     // Populate the account block from localStorage if available, otherwise
@@ -283,7 +256,7 @@
         document.getElementById('station-count').textContent =
             `${stations} stations`;
 
-        // Wire search filter (client-side, simple substring match)
+        // Wire search filter  
         document.getElementById('station-search').addEventListener('input', (e) => {
             const q = e.target.value.toLowerCase();
             document.querySelectorAll('.station-row').forEach(row => {
