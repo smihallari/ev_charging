@@ -1,0 +1,9 @@
+BASE=https://your-app-name.herokuapp.com
+
+TOKEN=$(curl -s -X POST $BASE/api/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"driver01","password":"driver123"}' | jq -r .token)
+
+echo "$TOKEN"   
+
+ab -n 300 -c 30 -H "Authorization: Bearer $TOKEN" $BASE/api/stations

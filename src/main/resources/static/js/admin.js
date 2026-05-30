@@ -39,7 +39,7 @@
      * is what we see for in-progress reservations.
      */
     const STATUS_PILL = {
-        ACTIVE:    'pill-active',
+        ACTIVE: 'pill-active',
         CANCELLED: 'pill-cancelled',
         COMPLETED: 'pill-completed',
     };
@@ -82,8 +82,9 @@
                 </td>
                 <td class="px-4 py-3 text-right whitespace-nowrap">
                     ${b.status === 'ACTIVE'
-                        ? `<button class="btn-secondary text-xs mr-2" data-action="cancel" data-id="${b.id}">Cancel</button>`
-                        : ''}
+                ? `<button class="btn-secondary text-xs mr-2" data-action="modify" data-id="${b.id}">Modify</button>
+                        <button class="btn-secondary text-xs mr-2" data-action="cancel" data-id="${b.id}">Cancel</button>`
+                : ''}
                     <button class="btn-danger text-xs" data-action="purge" data-id="${b.id}">Delete</button>
                 </td>
             </tr>
@@ -95,6 +96,9 @@
         });
         list.querySelectorAll('[data-action="purge"]').forEach(btn => {
             btn.addEventListener('click', () => purgeBooking(Number(btn.dataset.id)));
+        });
+        list.querySelectorAll('[data-action="modify"]').forEach(btn => {
+            btn.addEventListener('click', () => openBookingForm(Number(btn.dataset.id)));
         });
     }
 
@@ -118,6 +122,97 @@
         } catch (e) {
             UI.toast(e.body?.message || 'Delete failed', 'error');
         }
+    }
+    function openBookingForm(id) {
+        const b = bookingsCache.find(x => x.id === id);
+        if (!b) return;
+        ensureBookingModal();
+        const modal = document.getElementById('booking-form-modal');
+
+        modal.querySelector('[data-field="title"]').textContent =
+            `Modify booking #${b.id} · ${b.station.name}`;
+        modal.querySelector('[name="date"]').value = b.date;
+        modal.querySelector('[name="startTime"]').value = b.startTime;
+        modal.querySelector('[name="endTime"]').value = b.endTime;
+        modal.querySelector('[data-action="save"]').onclick = () => saveBooking(id);
+
+        UI.openModal('booking-form-modal');
+    }
+
+    async function saveBooking(id) {
+        const modal = document.getElementById('booking-form-modal');
+        const body = {
+            date: modal.querySelector('[name="date"]').value,
+            startTime: modal.querySelector('[name="startTime"]').value,
+            endTime: modal.querySelector('[name="endTime"]').value,
+        };
+        if (!body.date || !body.startTime || !body.endTime) {
+            UI.toast('All fields are required', 'error');
+            return;
+        }
+        try {
+            await API.updateBooking(id, body);
+            UI.closeModal('booking-form-modal');
+            UI.toast('Booking updated');
+            await loadBookings();
+        } catch (e) {
+            UI.toast(e.body?.message || 'Update failed', 'error');
+        }
+    }
+
+    function ensureBookingModal() {
+        if (document.getElementById('booking-form-modal')) return;
+        const wrap = document.createElement('div');
+        wrap.id = 'booking-form-modal';
+        wrap.className = 'modal-backdrop';
+        wrap.setAttribute('data-open', 'false');
+        wrap.innerHTML = `
+            <div class="modal-card p-6">
+                <div class="flex items-start justify-between gap-4 mb-6">
+                    <h2 data-field="title" class="text-xl font-medium tracking-tight">Modify booking</h2>
+                    <button data-modal-close
+                            class="w-8 h-8 rounded-md hover:bg-[color:var(--bg-surface-2)]
+                                   flex items-center justify-center
+                                   text-[color:var(--text-secondary)] transition-colors shrink-0">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                             stroke="currentColor" stroke-width="2"
+                             stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"/>
+                            <line x1="6" y1="6" x2="18" y2="18"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block mb-2 text-xs uppercase tracking-wider font-mono
+                                      text-[color:var(--text-tertiary)]">Date</label>
+                        <input name="date" type="date" class="field">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block mb-2 text-xs uppercase tracking-wider font-mono
+                                          text-[color:var(--text-tertiary)]">Start</label>
+                            <input name="startTime" type="time" class="field">
+                        </div>
+                        <div>
+                            <label class="block mb-2 text-xs uppercase tracking-wider font-mono
+                                          text-[color:var(--text-tertiary)]">End</label>
+                            <input name="endTime" type="time" class="field">
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 mt-6 pt-4 border-t border-[color:var(--border-subtle)]">
+                    <button data-modal-close class="btn-secondary flex-1">Cancel</button>
+                    <button data-action="save" class="btn-primary flex-1">Save</button>
+                </div>
+            </div>`;
+        document.body.appendChild(wrap);
+        wrap.addEventListener('click', (e) => {
+            if (e.target === wrap) UI.closeModal('booking-form-modal');
+        });
+        wrap.querySelectorAll('[data-modal-close]').forEach(el => {
+            el.addEventListener('click', () => UI.closeModal('booking-form-modal'));
+        });
     }
 
     // ----------------------------------------------------------------------
@@ -216,9 +311,9 @@
 
         modal.querySelector('[data-field="title"]').textContent =
             editing ? 'Edit station' : 'New station';
-        modal.querySelector('[name="name"]').value      = s ? s.name      : '';
-        modal.querySelector('[name="address"]').value   = s ? s.address   : '';
-        modal.querySelector('[name="latitude"]').value  = s ? s.latitude  : 40.6401;
+        modal.querySelector('[name="name"]').value = s ? s.name : '';
+        modal.querySelector('[name="address"]').value = s ? s.address : '';
+        modal.querySelector('[name="latitude"]').value = s ? s.latitude : 40.6401;
         modal.querySelector('[name="longitude"]').value = s ? s.longitude : 22.9444;
         modal.querySelector('[data-action="save"]').onclick = () => saveStation(editing ? id : null);
 
@@ -228,9 +323,9 @@
     async function saveStation(id) {
         const modal = document.getElementById('station-form-modal');
         const body = {
-            name:      modal.querySelector('[name="name"]').value.trim(),
-            address:   modal.querySelector('[name="address"]').value.trim(),
-            latitude:  parseFloat(modal.querySelector('[name="latitude"]').value),
+            name: modal.querySelector('[name="name"]').value.trim(),
+            address: modal.querySelector('[name="address"]').value.trim(),
+            latitude: parseFloat(modal.querySelector('[name="latitude"]').value),
             longitude: parseFloat(modal.querySelector('[name="longitude"]').value),
         };
         if (!body.name || !body.address || isNaN(body.latitude) || isNaN(body.longitude)) {
@@ -239,7 +334,7 @@
         }
         try {
             if (id) await API.updateStation(id, body);
-            else    await API.createStation(body);
+            else await API.createStation(body);
             UI.closeModal('station-form-modal');
             UI.toast(id ? 'Station updated' : 'Station created');
             await loadStations();
@@ -337,7 +432,7 @@
                                   text-[color:var(--text-tertiary)]">Station</label>
                     <select id="connector-station-picker" class="field" style="width:auto;min-width:200px;padding:8px 12px">
                         ${stationsCache.map(s =>
-                            `<option value="${s.id}">${UI.escapeHtml(s.name)}</option>`).join('')}
+            `<option value="${s.id}">${UI.escapeHtml(s.name)}</option>`).join('')}
                     </select>
                     <button id="add-connector-btn" class="btn-primary text-sm">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
@@ -413,7 +508,7 @@
 
         modal.querySelector('[data-field="title"]').textContent =
             c ? 'Edit connector' : 'New connector';
-        modal.querySelector('[name="type"]').value    = c ? c.type    : 'TYPE2';
+        modal.querySelector('[name="type"]').value = c ? c.type : 'TYPE2';
         modal.querySelector('[name="powerKw"]').value = c ? (c.powerKw ?? '') : '';
         modal.querySelector('[data-action="save"]').onclick =
             () => saveConnector(stationId, connectorId);
@@ -425,13 +520,13 @@
         const modal = document.getElementById('connector-form-modal');
         const powerStr = modal.querySelector('[name="powerKw"]').value;
         const body = {
-            type:    modal.querySelector('[name="type"]').value,
+            type: modal.querySelector('[name="type"]').value,
             powerKw: powerStr ? parseFloat(powerStr) : null,
             stationId,
         };
         try {
             if (connectorId) await API.updateConnector(connectorId, body);
-            else             await API.createConnector(body);
+            else await API.createConnector(body);
             UI.closeModal('connector-form-modal');
             UI.toast(connectorId ? 'Connector updated' : 'Connector created');
             await loadStations();           // refresh the cache
