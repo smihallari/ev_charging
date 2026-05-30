@@ -1,24 +1,20 @@
-/* ============================================================================
-   admin.js — admin dashboard
+/*
+   admin dashboard
 
-   Tabbed view over Bookings / Stations / Connectors / Slots. Tab state
-   is purely in-page (no URL hash) for the assessment scope; production
-   would route via history.pushState so refresh / sharing works.
+   Includes tabbed view over Bookings / Stations / Connectors / Slots. Tab state
+   is purely in-page (no URL hash) as per the assessment scope 
 
    All actions hit the real backend through API.* helpers. Edit / delete
-   buttons use the browser's confirm() for destructive operations —
-   adequate for an admin console of this size.
-   ============================================================================ */
+   buttons use the browser's confirm() for destructive operations 
+*/
 
 (function () {
     'use strict';
 
     let bookingsCache = [];
     let stationsCache = [];
-
-    // ----------------------------------------------------------------------
-    // Tab switching
-    // ----------------------------------------------------------------------
+ 
+    // Tab switchign 
 
     function selectTab(name) {
         document.querySelectorAll('[data-tab]').forEach(t => {
@@ -28,16 +24,8 @@
             p.style.display = p.dataset.panel === name ? '' : 'none';
         });
     }
-
-    // ----------------------------------------------------------------------
-    // Bookings tab
-    // ----------------------------------------------------------------------
-
-    /**
-     * Map a normalised booking status to the right pill class. The API
-     * adapter turned CONFIRMED into ACTIVE on the way in, so 'ACTIVE'
-     * is what we see for in-progress reservations.
-     */
+ 
+    // Bookings tab 
     const STATUS_PILL = {
         ACTIVE: 'pill-active',
         CANCELLED: 'pill-cancelled',
@@ -48,7 +36,7 @@
         const list = document.getElementById('admin-bookings-list');
         if (!list) return;
         try {
-            // Admin endpoint — every booking in the system.
+            // Admin endpoint for every booking in the system
             bookingsCache = await API.listAllBookings();
             renderBookings();
         } catch (e) {
@@ -214,10 +202,8 @@
             el.addEventListener('click', () => UI.closeModal('booking-form-modal'));
         });
     }
-
-    // ----------------------------------------------------------------------
-    // Stations tab
-    // ----------------------------------------------------------------------
+ 
+    // Stations tab 
 
     async function loadStations() {
         const list = document.getElementById('admin-stations-list');
@@ -297,12 +283,7 @@
             UI.toast(e.body?.message || 'Delete failed', 'error');
         }
     }
-
-    /**
-     * Open the station form modal. Pass null to create a new station,
-     * or a station id to edit. The modal markup is injected once on
-     * demand to keep admin.html cleaner.
-     */
+ 
     function openStationForm(id) {
         const editing = id != null;
         const s = editing ? stationsCache.find(x => x.id === id) : null;
@@ -342,11 +323,7 @@
             UI.toast(e.body?.message || 'Save failed', 'error');
         }
     }
-
-    /**
-     * Inject the station form modal into the DOM the first time it's
-     * needed. Cheaper than putting it permanently in every admin page.
-     */
+ 
     function ensureStationModal() {
         if (document.getElementById('station-form-modal')) return;
         const wrap = document.createElement('div');
@@ -408,10 +385,8 @@
             el.addEventListener('click', () => UI.closeModal('station-form-modal'));
         });
     }
-
-    // ----------------------------------------------------------------------
-    // Connectors tab — picks a station, then lists its connectors
-    // ----------------------------------------------------------------------
+ 
+    // Connectors tab picks a station, then lists its connectors 
 
     const CONNECTOR_TYPES = ['TYPE2', 'CCS', 'CHADEMO', 'TESLA'];
 
@@ -599,25 +574,19 @@
             el.addEventListener('click', () => UI.closeModal('connector-form-modal'));
         });
     }
-
-    // ----------------------------------------------------------------------
-    // "New station" button in the header
-    // ----------------------------------------------------------------------
+ 
+    // "New station" button in the header 
 
     function wireNewStationButton() {
         const btn = document.querySelector('[data-panel="stations"] .btn-primary');
         if (btn) btn.addEventListener('click', () => openStationForm(null));
     }
-
-    // ----------------------------------------------------------------------
-    // Init
-    // ----------------------------------------------------------------------
-
+ 
     async function init() {
         document.querySelectorAll('[data-tab]').forEach(tab => {
             tab.addEventListener('click', () => {
                 selectTab(tab.dataset.tab);
-                // Lazy-render the connectors panel when its tab opens —
+                // Lazy render the connectors panel when its tab opens
                 // depends on stationsCache being populated.
                 if (tab.dataset.tab === 'connectors') renderConnectorsPanel();
             });

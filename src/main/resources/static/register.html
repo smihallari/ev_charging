@@ -133,10 +133,7 @@
             const res = await API.register(username, password, fullName);
             Auth.saveSession(res);
             window.location.href = 'map.html';
-        } catch (err) {
-            // 400 = validation problem (length, taken username, etc.).
-            // The backend's GlobalExceptionHandler already gives a useful
-            // message in err.body.message; fall back to a generic line.
+        } catch (err) { 
             const msg = err.body?.message || 'Registration failed';
             UI.toast(msg, 'error');
         }

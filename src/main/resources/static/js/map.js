@@ -1,15 +1,15 @@
-/* ============================================================================
-   map.js — Leaflet setup, custom markers, sidebar ↔ map sync
+/*  
+map.js: Leaflet setup, custom markers, sidebar  
 
    Station detail UX:
-     - Clicking a pin (or its sidebar row) opens a Leaflet POPUP anchored
+     - Clicking a pin or it's sidebar row opens a Leaflet POPUP anchored
        to the marker. The popup contains the station info and the list
        of connectors with a "Book a slot" button on each.
      - Choosing "Book a slot" closes the popup and opens the slot-picker
-       modal (heavier interaction → dedicated modal makes sense).
+       modal 
      - The sidebar row click pans the map gently to centre the station
-       in view, but does NOT aggressively zoom in.
-   ============================================================================ */
+       in view  
+ */
 
 (function () {
     'use strict';
@@ -18,24 +18,15 @@
     let markersById = new Map();
     let stationsCache = [];
 
-    // Filter / search state. The full list is in stationsCache; we
-    // recompute the visible subset on every input change.
-    let currentFilter = 'all';   // 'all' | 'available'
-    let currentSearch = '';      // free-text, case-insensitive
+    let currentFilter = 'all';  
+    let currentSearch = '';  
 
     // Per-station free-slot availability for today, keyed by stationId.
-    // Populated from a single GET /api/stations/free request — replaces
-    // the previous N+1 client-side fan-out across connectors. Refreshed
+    // Populated from a single GET /api/stations/free request amd refreshes
     // whenever the user creates or cancels a booking so the "Available"
     // filter stays accurate without polling.
     let availabilityByStationId = new Map();
-
-    /**
-     * Build the custom divIcon HTML for a station marker. Uses an inline
-     * SVG of a bolt — keeps the marker self-contained and resolution-
-     * independent. Offline stations get a muted treatment so admins can
-     * see what they've taken offline at a glance.
-     */
+ 
     function buildMarkerIcon(station) {
         const offline = station.active === false ? ' data-status="offline"' : '';
         const html = `
@@ -54,11 +45,7 @@
             popupAnchor: [0, -20],
         });
     }
-
-    /**
-     * Render the station list in the sidebar. Each row is clickable;
-     * data-station-id ties it back to the map.
-     */
+ 
     function renderSidebar(stations) {
         const list = document.getElementById('station-list');
         if (!list) return;
@@ -96,7 +83,7 @@
             </div>
         `).join('');
 
-        // Wire row clicks → pan + open popup.
+        // Wire row clicks to pan + open popup.
         list.querySelectorAll('.station-row').forEach(row => {
             row.addEventListener('click', () => {
                 const id = Number(row.dataset.stationId);
@@ -105,11 +92,7 @@
             });
         });
     }
-
-    /**
-     * Centre the map on a station without changing zoom (avoids the
-     * "zoom rush" effect). Also visually marks the matching sidebar row.
-     */
+ 
     function focusStation(id) {
         const s = stationsCache.find(x => x.id === id);
         if (!s) return;
@@ -121,12 +104,9 @@
         });
     }
 
-    /**
-     * Build the HTML body of a station's Leaflet popup. Includes name,
-     * address, coords, optional offline banner, and a per-connector row
-     * with a "Book a slot" button. Buttons are wired AFTER the popup is
-     * opened (we listen for Leaflet's 'popupopen' event in init()).
-     */
+    // Build the HTML body of a stations Leaflet popup. Buttons are wired AFTER the popup is
+    // opened (we listen for Leaflet's 'popupopen' event in init()).
+
     function buildPopupHtml(station) {
         const offlineBanner = station.active ? '' : `
             <div class="ev-popup-offline">
@@ -166,21 +146,12 @@
                 </div>
             </div>`;
     }
-
-    /**
-     * Open the station's Leaflet popup. The popup is already bound to
-     * the marker at creation time (so Leaflet's own click toggle works),
-     * so this is just openPopup() — used by the sidebar row click path.
-     */
+ 
     function openStationPopup(id) {
         const marker = markersById.get(id);
         if (marker) marker.openPopup();
     }
-
-    /**
-     * Slot picker modal: shows the available slots for a connector on a
-     * selected date. Bookings are created from here.
-     */
+ 
     async function openSlotPicker(connectorId, station) {
         const modal = document.getElementById('slot-modal');
         if (!modal) return;
@@ -192,8 +163,10 @@
         stationLabel.textContent = station.name;
         connectorLabel.textContent = `Connector #${connectorId}`;
 
-        // Default to today; forbid past dates with min=.
-        const todayISO = new Date().toISOString().slice(0, 10);
+        // Default to today, forbid past dates with min=. Use the local
+        // today (not toISOString(), which is UTC) so users east of UTC
+        // late at night see TODAY's slots, not yesterday's.
+        const todayISO = UI.localTodayISO();
         dateInput.value = todayISO;
         dateInput.min   = todayISO;
 
@@ -211,7 +184,16 @@
                         </div>`;
                     return;
                 }
-                slotsContainer.innerHTML = slots.map(slot => `
+                slotsContainer.innerHTML = slots.map(slot => {
+                    // Two flavours of unavailable: 'taken' (booked by someone)
+                    // and 'past' (the slot start is earlier than now()).  
+                    const label = slot.available
+                        ? 'Free'
+                        : (slot.reason === 'past' ? 'Past' : 'Booked');
+                    const pillClass = slot.available
+                        ? 'pill-active'
+                        : (slot.reason === 'past' ? 'pill-past' : 'pill-busy');
+                    return `
                     <button class="card w-full flex items-center justify-between
                         ${slot.available ? 'hover:border-[color:var(--accent)] cursor-pointer' : 'opacity-50 cursor-not-allowed'}"
                         ${slot.available ? '' : 'disabled'}
@@ -224,11 +206,11 @@
                                 ${slot.startTime} <span class="text-[color:var(--text-tertiary)]">→</span> ${slot.endTime}
                             </div>
                         </div>
-                        <span class="pill ${slot.available ? 'pill-active' : 'pill-busy'}">
-                            ${slot.available ? 'Free' : 'Booked'}
+                        <span class="pill ${pillClass}">
+                            ${label}
                         </span>
-                    </button>
-                `).join('');
+                    </button>`;
+                }).join('');
 
                 slotsContainer.querySelectorAll('button[data-slot-id]').forEach(b => {
                     b.addEventListener('click', async () => {
@@ -240,14 +222,9 @@
                                 endTime:   b.dataset.end,
                             });
                             UI.closeModal('slot-modal');
-                            UI.toast('Booking created');
-                            // The just-booked slot could change which
-                            // connectors (and therefore which stations)
-                            // show up under "Available". Refresh and
-                            // re-apply so the sidebar / map stay accurate.
+                            UI.toast('Booking created'); 
                             refreshAvailability().then(applyFilters);
-                        } catch (e) {
-                            // 409 from the backend's overlap guard surfaces here.
+                        } catch (e) { 
                             const msg = e.status === 409
                                 ? 'Slot was just taken. Please pick another.'
                                 : (e.body?.message || 'Could not create booking');
@@ -269,24 +246,16 @@
         UI.openModal('slot-modal');
     }
 
-    /**
-     * Decide whether a station passes the current filter + search.
-     *   - "all":       any station passes the filter step
-     *   - "available": admin-active AND has at least one connector with a
-     *                  bookable free slot today, per the single-shot
-     *                  /api/stations/free aggregation
-     * Search is a case-insensitive substring match against name + address.
-     */
-    function isVisible(station) {
-        // Filter step
+    // Decide wheather a station passes the current filter + search:
+    //  - "all":       any station passes the filter step
+    //  - "available": admin-active AND has at least one connector with a bookable free slot today 
+
+    function isVisible(station) { 
         if (currentFilter === 'available') {
             if (!station.active) return false;
-            const av = availabilityByStationId.get(station.id);
-            // Fail closed: if we don't have data yet (e.g. the fetch
-            // failed), don't show the station under "Available".
+            const av = availabilityByStationId.get(station.id); 
             if (!av || !av.hasFreeConnector) return false;
-        }
-        // Search step
+        } 
         if (currentSearch) {
             const q = currentSearch.toLowerCase();
             const haystack = (station.name + ' ' + station.address).toLowerCase();
@@ -294,39 +263,24 @@
         }
         return true;
     }
-
-    /**
-     * Refresh the per-station availability cache from the backend's
-     * single-shot aggregation endpoint. Called once on page load and
-     * again after each booking create / cancel so the "Available"
-     * filter stays accurate.
-     */
+ 
     async function refreshAvailability() {
         try {
-            const todayISO = new Date().toISOString().slice(0, 10);
+            const todayISO = UI.localTodayISO();
             const rows = await API.listStationAvailability(todayISO);
             availabilityByStationId = new Map(
                 rows.map(r => [r.stationId, r])
             );
-        } catch (e) {
-            // Soft-fail: the filter just hides everything until a retry.
-            // We don't toast — a failed availability fetch shouldn't
-            // bother the user unless they actually try to use the filter.
+        } catch (e) { 
+            console.error('Availability fetch failed:', e);
             availabilityByStationId = new Map();
         }
     }
-
-    /**
-     * Recompute the visible set and update both the sidebar list and the
-     * map markers. Keeping the two in sync matters: a user filtering for
-     * "Available" expects the map pins to drop in step with the list.
-     */
+ 
     function applyFilters() {
         const visible = stationsCache.filter(isVisible);
         renderSidebar(visible);
-
-        // Show / hide markers without recreating them (cheap and preserves
-        // any open popup if its station is still visible).
+ 
         for (const s of stationsCache) {
             const marker = markersById.get(s.id);
             if (!marker) continue;
@@ -335,12 +289,8 @@
             else if (!shouldShow && map.hasLayer(marker)) map.removeLayer(marker);
         }
     }
-
-    /**
-     * One-shot bootstrap. Called once on DOMContentLoaded by map.html.
-     */
-    async function init() {
-        // Create the map. Disable zoom-control so we can position our own.
+ 
+    async function init() { 
         map = L.map('map', { zoomControl: false }).setView(
             window.APP_CONFIG.MAP_DEFAULT_CENTER,
             window.APP_CONFIG.MAP_DEFAULT_ZOOM
@@ -348,38 +298,32 @@
 
         L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-        // OpenStreetMap raster tiles — free, attribution-required.
+        // attribution required by openstreetmap included
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '© OpenStreetMap contributors',
             maxZoom: 19,
         }).addTo(map);
-
-        // Load stations and render in both list and map.
+ 
         try {
             stationsCache = await API.listStations();
         } catch (e) {
             UI.toast('Failed to load stations', 'error');
             stationsCache = [];
         }
-
-        // Kick off the availability fetch in parallel with marker setup;
-        // the filter only needs it when the user actually clicks "Available".
+ 
         const availabilityPromise = refreshAvailability();
 
-        // Create one marker per station up front. applyFilters() then
-        // controls visibility on the map by add/remove rather than by
-        // tearing markers down and rebuilding them.
+        // Create one marker per station up front, applyFilters() then
+        // controls visibility on the map by add/remove  
         stationsCache.forEach(s => {
             const marker = L.marker([s.latitude, s.longitude], {
                 icon: buildMarkerIcon(s),
                 opacity: s.active === false ? 0.55 : 1,
             });
 
-            // Bind the popup ONCE at marker creation. Leaflet's own
-            // marker-click handler then toggles it open/closed — if we
-            // also call openPopup() in our click handler, the two
-            // handlers race and on the second click the popup opens
-            // then immediately closes.
+            // Bind the popup only once at marker creation, because leaflet's clickhandler then toggles it open/closed so if we
+            // also called openPopup() in our click handler, the two
+            // handlers race and on the second click the popup opens and immediately closes.
             marker.bindPopup(buildPopupHtml(s), {
                 className: 'ev-popup-wrapper',
                 maxWidth:  320,
@@ -388,16 +332,13 @@
                 autoPan: true,
                 autoPanPadding: [20, 20],
             });
-
-            // Our click handler now only does the "side-effect" stuff
-            // (pan the map, highlight the sidebar row). The popup
-            // itself is opened by Leaflet's built-in click behaviour.
+ 
             marker.on('click', () => focusStation(s.id));
 
             markersById.set(s.id, marker);
         });
 
-        // Wire the search input → re-apply filters as the user types.
+        // re-apply filters as the user types
         const searchInput = document.getElementById('station-search');
         if (searchInput) {
             searchInput.addEventListener('input', () => {
@@ -405,9 +346,7 @@
                 applyFilters();
             });
         }
-
-        // Wire the filter chips. Active state is reflected on the
-        // button itself via data-active, which the CSS picks up.
+ 
         document.querySelectorAll('.filter-chip').forEach(btn => {
             btn.addEventListener('click', () => {
                 document.querySelectorAll('.filter-chip').forEach(b =>
@@ -417,26 +356,17 @@
                 applyFilters();
             });
         });
-
-        // Initial render — also adds the markers to the map.
-        // Wait for availability so the Available filter is correct on
-        // first click. The fetch ran in parallel with marker setup above,
-        // so this usually resolves instantly.
+ 
         await availabilityPromise;
         applyFilters();
-
-        // ── Popup → slot picker wiring ──────────────────────────────
-        // When ANY station popup opens, attach click handlers to its
-        // "Book a slot" buttons. Done at the map level (not per marker)
-        // so we don't multiply listeners across rebinds.
+ 
         map.on('popupopen', (e) => {
             const popupEl = e.popup.getElement();
             if (!popupEl) return;
             popupEl.querySelectorAll('.ev-popup-book').forEach(btn => {
                 if (btn.disabled) return;
                 btn.addEventListener('click', () => {
-                    const connectorId = Number(btn.dataset.connectorId);
-                    // Find which station owns this connector.
+                    const connectorId = Number(btn.dataset.connectorId); 
                     const station = stationsCache.find(s =>
                         s.connectors.some(c => c.id === connectorId));
                     if (!station) return;

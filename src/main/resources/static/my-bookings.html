@@ -10,10 +10,7 @@
 <body class="bg-[color:var(--bg-canvas)] text-[color:var(--text-primary)]">
 
 <div class="app-shell">
-
-    <!-- =========================================================
-         Sidebar (same shell as map.html)
-         ========================================================= -->
+ 
     <aside class="sidebar">
 
         <div class="px-4 py-4 flex items-center gap-3 border-b border-[color:var(--border-subtle)]">
@@ -94,7 +91,7 @@
             <!-- Populated by bookings.js -->
         </div>
 
-        <!-- Account footer (identical to map.html) ---------------------- -->
+        <!-- Account footer ---------------------- -->
         <div class="border-t border-[color:var(--border-subtle)] px-4 py-3
                     flex items-center gap-3">
             <div class="w-8 h-8 rounded-full bg-[color:var(--bg-surface-3)]
@@ -124,10 +121,7 @@
             </button>
         </div>
     </aside>
-
-    <!-- =========================================================
-         Main column — empty state with helpful prompt
-         ========================================================= -->
+ 
     <main class="relative min-w-0 overflow-y-auto">
 
         <!-- Page header -->
@@ -185,10 +179,8 @@
         </div>
     </main>
 </div>
-
-<!-- ============================================================================
-     Modal: Booking detail (cancel from here)
-     ============================================================================ -->
+ 
+<!-- Modal: Booking detail (cancel from here) --> 
 <div id="booking-modal" class="modal-backdrop" data-open="false">
     <div class="modal-card p-6">
 
@@ -246,7 +238,68 @@
 
         <div class="flex items-center gap-2 pt-2 border-t border-[color:var(--border-subtle)]">
             <button data-modal-close class="btn-secondary flex-1">Close</button>
-            <button data-action="cancel" class="btn-danger flex-1">Cancel booking</button>
+            <button data-action="modify" class="btn-secondary flex-1">Modify</button>
+            <button data-action="cancel" class="btn-danger  flex-1">Cancel booking</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Modify booking -->
+<div id="booking-edit-modal" class="modal-backdrop" data-open="false">
+    <div class="modal-card p-6">
+
+        <div class="flex items-start justify-between gap-4 mb-6">
+            <div class="min-w-0">
+                <div class="text-[10px] uppercase tracking-wider font-mono
+                            text-[color:var(--text-tertiary)] mb-1">
+                    Modify booking <span data-field="id" class="font-mono">—</span>
+                </div>
+                <h2 data-field="station" class="text-xl font-medium tracking-tight truncate">
+                    —
+                </h2>
+                <div data-field="connector" class="text-sm font-mono
+                                                   text-[color:var(--text-secondary)] mt-1">
+                    —
+                </div>
+            </div>
+            <button data-modal-close
+                    class="w-8 h-8 rounded-md hover:bg-[color:var(--bg-surface-2)]
+                           flex items-center justify-center
+                           text-[color:var(--text-secondary)] transition-colors shrink-0">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                     stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="space-y-3 mb-6">
+            <div>
+                <label class="block mb-2 text-xs uppercase tracking-wider font-mono
+                              text-[color:var(--text-tertiary)]">Date</label>
+                <input data-field="date" type="date" class="field">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block mb-2 text-xs uppercase tracking-wider font-mono
+                                  text-[color:var(--text-tertiary)]">Start</label> 
+                    <select data-field="start" class="field"></select>
+                </div>
+                <div>
+                    <label class="block mb-2 text-xs uppercase tracking-wider font-mono
+                                  text-[color:var(--text-tertiary)]">End</label> 
+                    <div data-field="end"
+                         class="field font-mono"
+                         style="display:flex;align-items:center;color:var(--text-secondary)">—</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-4 border-t border-[color:var(--border-subtle)]">
+            <button data-modal-close class="btn-secondary flex-1">Cancel</button>
+            <button data-action="save" class="btn-primary flex-1">Save changes</button>
         </div>
     </div>
 </div>
@@ -258,7 +311,7 @@
 <script src="js/auth.js"></script>
 <script src="js/bookings.js"></script>
 <script>
-    // Auth guard — redirect to login if no valid session.
+    // Auth guardredirect to login if no valid session.
     Auth.requireAuth();
 
     (function () {
@@ -276,8 +329,7 @@
     document.addEventListener('DOMContentLoaded', async () => {
         await BookingsView.init();
 
-        // Populate stats by counting the rendered rows. Quick and avoids
-        // a separate aggregation endpoint.
+        // Populate stats by counting the rendered rows toavoid separate aggregation endpoint.
         const bookings = await API.listMyBookings();
         document.getElementById('stat-upcoming').textContent =
             bookings.filter(b => b.status === 'ACTIVE').length;
